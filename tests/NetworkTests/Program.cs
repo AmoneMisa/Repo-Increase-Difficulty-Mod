@@ -84,7 +84,7 @@ Check(PhotonNetwork.Sent.Count==0,"Non-host cannot broadcast authoritative quest
 PhotonNetwork.IsMasterClient=true;network.BroadcastQuestState(quest);network.BroadcastQuestBuff(1,2);
 Check(PhotonNetwork.Sent.Count==2&&PhotonNetwork.Sent.All(e=>e.Receivers==Photon.Realtime.ReceiverGroup.Others),"Locally applied quest broadcasts do not echo back to the host");
 Check(NetworkPayload.Ping(new object[]{(byte)8,1f,2f,3f,"Player","Sender",313},out _),"Player ping kind accepts a replicated avatar view ID");
-Check(!NetworkPayload.Ping(new object[]{(byte)14,1f,2f,3f,"unknown","Sender",0},out _)&&NetworkPayload.Ping(new object[]{(byte)9,1f,2f,3f,"Weapon","Sender",0},out _),"Undefined ping kind remains rejected, weapon pings pass");
+Check(!NetworkPayload.Ping(new object[]{(byte)16,1f,2f,3f,"unknown","Sender",0},out _)&&NetworkPayload.Ping(new object[]{(byte)9,1f,2f,3f,"Weapon","Sender",0},out _),"Undefined ping kind remains rejected, weapon pings pass");
 Check(!NetworkPayload.Ping(new object[]{(byte)8,1f,2f,3f,"Player","Sender",-1},out _),"Player ping rejects a negative view ID");
 int hudCalls=LevelInfoHud.Calls; Send(LevelInfoHud.StateEventCode,new object[]{"request"}); Check(LevelInfoHud.Calls==hudCalls+1,"HUD snapshot event routes to its scoped handler");
 // Poisoned / sedated screen status: host only, local avatar only, current level only, bounded duration.
@@ -159,8 +159,21 @@ int hudCalls=LevelInfoHud.Calls; Send(LevelInfoHud.StateEventCode,new object[]{"
     PhotonNetwork.IsMasterClient=wasMaster;SemiFunc.Players.Clear();
 }
 // Every ping type up to the battery crystal crosses the wire; anything past it is refused.
-foreach(byte kind in new byte[]{9,10,11,12,13}){int before=PingController.Applied;Send(ModNetwork.PingEventCode,new object[]{kind,1f,2f,3f,"thing","player",0},3);Check(PingController.Applied==before+1,"Ping type "+kind+" is delivered");}
-{int before=PingController.Applied;Send(ModNetwork.PingEventCode,new object[]{(byte)14,1f,2f,3f,"thing","player",0},3);Check(PingController.Applied==before,"Unknown ping type refused");}
+foreach(byte kind in new byte[]{9,10,11,12,13,14,15}){int before=PingController.Applied;Send(ModNetwork.PingEventCode,new object[]{kind,1f,2f,3f,"thing","player",0},3);Check(PingController.Applied==before+1,"Ping type "+kind+" is delivered");}
+{int before=PingController.Applied;Send(ModNetwork.PingEventCode,new object[]{(byte)16,1f,2f,3f,"thing","player",0},3);Check(PingController.Applied==before,"Unknown ping type refused");}
+// Level events: cursed loot, merchant and safe state come from the host only; lever holds go to the host only.
+{bool was=PhotonNetwork.IsMasterClient;PhotonNetwork.IsMasterClient=false;
+ Send(IncreaseHardMod.Events.CursedLoot.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.CursedLoot.Received==0,"Non-host cannot curse valuables");
+ Send(IncreaseHardMod.Events.CursedLoot.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.CursedLoot.Received==1,"Host cursed loot list is delivered");
+ Send(IncreaseHardMod.Events.WanderingMerchant.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.WanderingMerchant.Received==0,"Non-host cannot send merchant state");
+ Send(IncreaseHardMod.Events.WanderingMerchant.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.WanderingMerchant.Received==1,"Host merchant state is delivered");
+ Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.TwinLeverSafe.Received==0,"Non-host cannot send safe state");
+ Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.TwinLeverSafe.Received==1,"Host safe state is delivered");
+ Send(IncreaseHardMod.Events.TwinLeverSafe.HoldCode,(byte)0,3);Check(IncreaseHardMod.Events.TwinLeverSafe.Holds==0,"A guest ignores lever holds");
+ PhotonNetwork.IsMasterClient=true;
+ Send(IncreaseHardMod.Events.TwinLeverSafe.HoldCode,(byte)0,3);Check(IncreaseHardMod.Events.TwinLeverSafe.Holds==1,"The host receives a guest's lever hold");
+ Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.TwinLeverSafe.Received==1,"The host never takes safe state from the network");
+ PhotonNetwork.IsMasterClient=was;}
 // Instinct buff start: host only.
 Send(IncreaseHardMod.Skills.BuffPerks.EventCode,new object[]{(byte)0,4f},3);Check(IncreaseHardMod.Skills.BuffPerks.Received==0,"Non-host cannot start a buff");
 Send(IncreaseHardMod.Skills.BuffPerks.EventCode,new object[]{(byte)0,4f});Check(IncreaseHardMod.Skills.BuffPerks.Received==1,"Host buff start is delivered");

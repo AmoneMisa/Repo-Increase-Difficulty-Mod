@@ -310,6 +310,19 @@ only on a successful extraction.
   jump on them in the same order, three rounds) and **Capture the Flag** (type the answer to a sum in chat, carry the
   flag to its base, then hold it for 2 minutes against monsters with nobody dying). Winning gives a skill point for everyone,
   an upgrade or a cosmetic box. Host-side; the chance per level is in the `Challenges` config section.
+- **Cursed Loot (surprise modifier)** — a few valuables of the level are cursed: they glow, worth three times as
+  much, but while someone carries one it either calls monsters to the carrier (a whisper every few seconds) or slowly
+  drains the carrier's health (1 HP a second, never below 10 HP). Souls, tiny valuables and jackpot rewards are never
+  cursed. Count, value multiplier and drain are in *Modifier Tuning*.
+- **Twin-Lever Safe (random event)** — a safe is hidden on the level with two levers, **A** and **B**, in two other rooms.
+  It opens only while two players hold the interact key at both levers at the same time: team money plus an upgrade,
+  a skill point for everyone, a costume piece or a cosmetic box. Needs at least two living players. The safe and the
+  levers can be pinged. Host-side; chance and money in the `Level Events` config section.
+- **Wandering Merchant (random event)** — some time into the level a merchant stops in one of its rooms for a few
+  minutes (6 by default). He wants particular valuables of this level (two, three on deeper levels) and says in advance
+  what he gives for each: an upgrade, a skill point for everyone, a weapon for this level, a costume piece or a
+  cosmetic box. The wanted valuables shimmer gold; bring them onto his rug before he leaves. His list and clock show at
+  the top right. A wanted valuable that breaks is replaced by another one. Host-side; chance and stay in `Level Events`.
 - **Loot Safety Net** — while an extraction point is open, the host spawns more loot when the loot
   the team can still collect (in the point, carried, in boxes, found or not) is not enough to fill it.
   It never spawns while enough loot is left.
@@ -723,6 +736,20 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
   на пример, отнесите флаг на базу и удержите его 2 минуты против монстров, чтобы никто не умер).
   Победа даёт очко навыков всем, улучшение или коробку косметики. Работает на стороне хоста; шанс на уровень —
   в разделе конфига `Challenges`.
+- **Проклятая добыча (модификатор-«сюрприз»)** — несколько ценностей уровня прокляты: они светятся и стоят втрое
+  дороже, но пока их несут, они либо приманивают монстров к носильщику (шёпот раз в несколько секунд), либо медленно
+  отнимают у него здоровье (1 HP в секунду, но не ниже 10 HP). Души, крошечные ценности и крупные награды не
+  проклинаются. Количество, множитель стоимости и скорость отнятия здоровья — в разделе *Modifier Tuning*.
+- **Сейф с двумя рычагами (случайное событие)** — на уровне спрятан сейф, а в двух других комнатах — рычаги **A** и **B**.
+  Он открывается, только пока два игрока одновременно держат клавишу взаимодействия у обоих рычагов: деньги команде
+  плюс улучшение, очко навыка всем, часть костюма или коробка косметики. Нужно не меньше двух живых игроков. Сейф и
+  рычаги можно пинговать. Работает на стороне хоста; шанс и деньги — в разделе конфига `Level Events`.
+- **Странствующий торговец (случайное событие)** — через некоторое время после начала уровня в одной из комнат
+  останавливается торговец на несколько минут (по умолчанию 6). Он хочет определённые ценности этого уровня (две, на
+  глубоких уровнях три) и заранее говорит, что даст за каждую: улучшение, очко навыка всем, оружие на этот уровень,
+  часть костюма или коробку косметики. Нужные ему ценности мерцают золотом; принесите их на его ковёр, пока он не ушёл.
+  Его список и время видны справа вверху. Если нужная ценность разбилась, он попросит другую. Работает на стороне
+  хоста; шанс и время — в разделе `Level Events`.
 - **Loot Safety Net** — пока точка сдачи открыта, хост добавляет ценности, если тех, до которых
   команда ещё может собрать (в точке, в руках, в коробках, найденных или нет), не хватает на её квоту.
   Пока ценностей хватает, ничего не добавляется.

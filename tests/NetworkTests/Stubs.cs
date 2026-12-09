@@ -95,3 +95,8 @@ namespace IncreaseHardMod.Monsters {
   public static class MonsterAfflictions {public const byte EventCode=155,StruggleCode=156;public static void OnEvent(ExitGames.Client.Photon.EventData e){}public static void OnStruggle(ExitGames.Client.Photon.EventData e){}public static void TickHost(float dt){}public static void TickLocal(){}}
   public static class DodgeRoll {public static void Tick(){}}
 }
+namespace IncreaseHardMod.Events {
+ public static class CursedLoot {public const byte EventCode=146;public static int Received;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
+ public static class WanderingMerchant {public const byte EventCode=147;public static int Received;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
+ public static class TwinLeverSafe {public const byte EventCode=148,HoldCode=149;public static int Received,Holds;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleHold(ExitGames.Client.Photon.EventData e){Holds++;}}
+}

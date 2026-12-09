@@ -17,7 +17,8 @@ namespace IncreaseHardMod.Testing;
 /// </summary>
 internal static class TestShortcuts
 {
-    internal static ConfigEntry<bool> SkipLevelsToShop, ForceFlameCart, ForceMysteryBoxes, FullInvulnerability;
+    internal static ConfigEntry<bool> SkipLevelsToShop, ForceFlameCart, ForceMysteryBoxes, FullInvulnerability,
+        ForceCursedLoot, ForceSafe, ForceMerchant;
     internal static ConfigEntry<int> ShopCurrency;
 
     internal static void Bind(ConfigFile cfg)
@@ -29,6 +30,12 @@ internal static class TestShortcuts
             "TESTING ONLY. Host: always put the Flamethrower C.A.R.T. in the shop (ignores price, rolls and purchase limits).");
         ForceMysteryBoxes = cfg.Bind(section, "ForceMysteryBoxes", false,
             "TESTING ONLY. Host: every run level gets the Mystery Boxes surprise, on top of whatever else rolled.");
+        ForceCursedLoot = cfg.Bind(section, "ForceCursedLoot", false,
+            "TESTING ONLY. Host: every run level gets the Cursed Loot surprise, on top of whatever else rolled.");
+        ForceSafe = cfg.Bind(section, "ForceTwinLeverSafe", false,
+            "TESTING ONLY. Host: every run level gets the twin-lever safe (still needs two living players).");
+        ForceMerchant = cfg.Bind(section, "ForceWanderingMerchant", false,
+            "TESTING ONLY. Host: every run level gets the wandering merchant, and he arrives 10 seconds in.");
         FullInvulnerability = cfg.Bind(section, "FullInvulnerability", false,
             "TESTING ONLY. Your own character takes no damage and cannot die (monsters, pits, explosions, everything). Works for each player on their own game; status effects, grabs and throws still happen.");
         ShopCurrency = cfg.Bind(section, "ShopCurrencyK", 0,
@@ -36,7 +43,8 @@ internal static class TestShortcuts
                 new AcceptableValueRange<int>(0, 100000)));
     }
 
-    internal static bool Any => SkipLevelsToShop.Value || ForceFlameCart.Value || ForceMysteryBoxes.Value || ShopCurrency.Value > 0;
+    internal static bool Any => SkipLevelsToShop.Value || ForceFlameCart.Value || ForceMysteryBoxes.Value || ShopCurrency.Value > 0 ||
+        ForceCursedLoot.Value || ForceSafe.Value || ForceMerchant.Value;
 
     private static bool Invulnerable(PlayerAvatar avatar) =>
         FullInvulnerability != null && FullInvulnerability.Value && avatar != null &&

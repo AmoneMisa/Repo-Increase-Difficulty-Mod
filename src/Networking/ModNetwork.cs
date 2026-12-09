@@ -38,6 +38,8 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
     // 165 = Upgrades.RespawnList.EventCode (respawning monster list for the map). 164 = Cosmetics.CostumeRewards.EventCode (costume piece for everyone).
     // 166 = Challenges.ChallengeManager.StartRequestCode (a guest pressed interact at the shrine; host only).
     // 150 = FableRealm.BeanPuzzleWire.EventCode (host's bean puzzle state on the Fable Realm level).
+    // 146 = Events.CursedLoot.EventCode (cursed valuables, host), 147 = Events.WanderingMerchant.EventCode (merchant state, host),
+    // 148 = Events.TwinLeverSafe.EventCode (safe and lever state, host), 149 = Events.TwinLeverSafe.HoldCode (a guest holds a lever; host only).
     // Search every file for "EventCode" before adding one.
     // Host: a player was poisoned or sedated (screen effect on that player's own client only).
     public const byte PlayerStatusEventCode = 177;
@@ -169,6 +171,9 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
 
         LevelTimerController.Tick(Time.deltaTime);
         MysteryBoxEffect.Tick();
+        Events.CursedLoot.Tick();
+        Events.TwinLeverSafe.Tick();
+        Events.WanderingMerchant.Tick();
         SkillBoxEffect.Tick();
         RetryCrystalEffect.Tick();
         Quests.QuestManager.Tick(Time.deltaTime);
@@ -656,6 +661,26 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         if (photonEvent.Code == MysteryBoxEffect.EventCode)
         {
             if (HostSender(photonEvent)) MysteryBoxEffect.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.CursedLoot.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Events.CursedLoot.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.WanderingMerchant.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Events.WanderingMerchant.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.TwinLeverSafe.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Events.TwinLeverSafe.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.TwinLeverSafe.HoldCode)
+        {
+            if (PhotonNetwork.IsMasterClient) Events.TwinLeverSafe.HandleHold(photonEvent);
             return;
         }
         if (photonEvent.Code == SkillBoxEffect.EventCode)

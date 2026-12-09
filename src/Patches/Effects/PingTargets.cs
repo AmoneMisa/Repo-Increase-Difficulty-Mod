@@ -31,6 +31,10 @@ internal static class PingTargets
             hit = new Hit { Type = PingType.MysteryBox, Marker = mystery, Distance = d, Label = MysteryBoxEffect.PingLabel(info) };
         if (Challenges.ChallengeManager.TryAim(ray, maxDistance, out var shrine, out d) && d < hit.Distance)
             hit = new Hit { Type = PingType.Shrine, Marker = shrine, Distance = d, Label = Challenges.ChallengeManager.PingLabel(info) };
+        if (Events.TwinLeverSafe.TryAim(ray, maxDistance, out var safe, out d, out string safeLabel, info) && d < hit.Distance)
+            hit = new Hit { Type = PingType.Safe, Marker = safe, Distance = d, Label = safeLabel };
+        if (Events.WanderingMerchant.TryAim(ray, maxDistance, out var merchant, out d, out string merchantLabel, info) && d < hit.Distance)
+            hit = new Hit { Type = PingType.Merchant, Marker = merchant, Distance = d, Label = merchantLabel };
         return hit.Distance < float.MaxValue;
     }
 
@@ -41,10 +45,13 @@ internal static class PingTargets
         else if (type == PingType.SkillBox) SkillBoxEffect.Flare(marker, seconds);
         else if (type == PingType.MysteryBox) MysteryBoxEffect.Flare(marker, seconds);
         else if (type == PingType.Shrine) Challenges.ChallengeManager.Flare(seconds);
+        else if (type == PingType.Safe) Events.TwinLeverSafe.Flare(marker, seconds);
+        else if (type == PingType.Merchant) Events.WanderingMerchant.Flare(seconds);
     }
 
     internal static bool IsProp(PingType type) =>
-        type == PingType.Crystal || type == PingType.SkillBox || type == PingType.MysteryBox || type == PingType.Shrine;
+        type == PingType.Crystal || type == PingType.SkillBox || type == PingType.MysteryBox || type == PingType.Shrine ||
+        type == PingType.Safe || type == PingType.Merchant;
 
     /// <summary>Ray against a box standing on <paramref name="floor"/>, turned <paramref name="yaw"/> degrees,
     /// <paramref name="size"/> wide/high/deep (slab test in the box's own space).</summary>

@@ -54,6 +54,7 @@ internal static class ModifierText
         ["Greased Wheels"] = "Смазанные колёса",
         ["Short Memory"] = "Короткая память",
         ["Thorny Monsters"] = "Колючие монстры",
+        ["Cursed Loot"] = "Проклятая добыча",
 
         // ---- surprise modifiers: descriptions
         ["Loot breaks and loses value more easily."] = "Ценности легче разбить, и при ударах они быстрее дешевеют.",
@@ -90,6 +91,8 @@ internal static class ModifierText
             "Потеряв вас из виду, монстры быстрее прекращают погоню.",
         ["About half the monsters grew thorns: hitting them with a melee weapon reflects up to 10% of the damage back at you."] =
             "Примерно у половины монстров выросли шипы: удар оружием ближнего боя возвращает вам до 10% урона.",
+        ["A few valuables are cursed: worth three times as much, but while someone carries one it either calls monsters to the carrier or slowly drains the carrier's health."] =
+            "Несколько ценностей прокляты: стоят втрое дороже, но пока их несут, они либо приманивают монстров к носильщику, либо медленно отнимают у него здоровье.",
         ["Mystery boxes appear around the map. Drop one monster soul into a box to roll a random upgrade, money, or a weapon/grenade for this level only. Each box takes one soul."] =
             "В каждом ящике можно обменять одну душу монстра на случайный приз. Выпадут деньги, улучшение либо оружие или граната на этот уровень.",
 

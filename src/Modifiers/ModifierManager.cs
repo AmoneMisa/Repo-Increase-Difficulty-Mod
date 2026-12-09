@@ -32,6 +32,8 @@ public static class ModifierManager
             rolled.Active |= ModifierType.MysteryBoxes;
             rolled.Active &= ~ModifierType.SpreadUpgrades;
         }
+        if (Testing.TestShortcuts.ForceCursedLoot.Value)
+            rolled.Active |= ModifierType.CursedLoot;
         SetCurrent(rolled, "host rolled");
         ModNetwork.Instance?.BroadcastModifiers(rolled);
     }

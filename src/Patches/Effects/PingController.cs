@@ -22,6 +22,8 @@ internal enum PingType : byte
     SkillBox = 11,   // found by PingTargets.TryAim instead of the physics ray
     MysteryBox = 12,
     Shrine = 13,     // challenge shrine (Challenges.ChallengeManager.TryAim)
+    Safe = 14,       // twin-lever safe and its levers (Events.TwinLeverSafe.TryAim)
+    Merchant = 15,   // wandering merchant (Events.WanderingMerchant.TryAim)
 }
 
 /// <summary>Callout icon for item pings. Derived locally from the pinged object, so it needs no network field.</summary>
@@ -322,7 +324,7 @@ internal static class PingController
                            ?? pv.GetComponentInParent<PhysGrabObject>();
         }
 
-        if(type>(byte)PingType.Shrine) return;
+        if(type>(byte)PingType.Merchant) return;
         var pingType = (PingType)type;
         var tint = SpawnPing(pingType, pos, physGrab, local: false, sender, player, label, out var monster);
         Announce(label, tint, sender, pingType, monster);
@@ -633,6 +635,8 @@ internal static class PingController
         PingType.SkillBox => new Color(0.3f, 0.85f, 1f),    // skill box teal
         PingType.MysteryBox => new Color(0.72f, 0.45f, 1f), // mystery box purple, lifted for readability
         PingType.Shrine => new Color(1f, 0.78f, 0.32f),     // challenge shrine gold
+        PingType.Safe => new Color(1f, 0.62f, 0.2f),        // safe and levers, amber
+        PingType.Merchant => new Color(1f, 0.85f, 0.45f),   // merchant, lantern gold
         _ => new Color(.45f,.82f,1f),                         // soft cyan location
     };
 
@@ -649,6 +653,8 @@ internal static class PingController
         PingType.SkillBox => "\u2726",
         PingType.MysteryBox => "?",
         PingType.Shrine => "\u2726",
+        PingType.Safe => "\u25A0",
+        PingType.Merchant => "$",
         _ => "\u2316",
     };
 

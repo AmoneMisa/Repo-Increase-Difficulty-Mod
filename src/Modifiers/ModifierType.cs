@@ -56,4 +56,7 @@ public enum ModifierType
     GreasedWheels      = 1 << 26, // reward: C.A.R.T.s are easier to push
     ShortMemory        = 1 << 27, // reward: monsters give up chases sooner once they lose sight of you
     ThornyMonsters     = 1 << 28, // punish: about half the monsters reflect a little melee damage (up to 10%)
+
+    // --- Added batch 6 ---
+    CursedLoot         = 1 << 29, // mixed: a few valuables are worth x3 but lure monsters to, or drain, whoever carries them
 }

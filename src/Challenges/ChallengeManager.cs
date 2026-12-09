@@ -1389,6 +1389,12 @@ internal sealed class ChallengeManager : MonoBehaviour
 
     internal static void Flare(float seconds) { if (_shrineVisual != null) _shrineVisual.Flare(seconds); }
 
+    /// <summary>Where this level's shrine stands (host), so other placed props keep clear of it.</summary>
+    internal static IEnumerable<Vector3> Positions()
+    {
+        if (_has && _key == LevelKey()) yield return _shrine;
+    }
+
     // ================================================================ hooks
 
     // Chat answers for Capture the Flag: in multiplayer every message reaches the host through ChatMessageSendRPC

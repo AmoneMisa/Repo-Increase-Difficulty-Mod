@@ -534,7 +534,7 @@ internal sealed class MysteryBoxVisual : MonoBehaviour
     }
 
     private static TMP_FontAsset _font;
-    private static TMP_FontAsset NativeFont()
+    internal static TMP_FontAsset NativeFont()
     {
         if (_font != null) return _font;
         // Prefer the HUD's live font (Teko); fall back to any loaded Teko asset.

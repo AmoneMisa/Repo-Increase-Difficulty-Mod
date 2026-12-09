@@ -714,6 +714,7 @@ internal sealed class LevelInfoHud : MonoBehaviour
         (ModifierType.GreasedWheels, "Greased Wheels"),
         (ModifierType.ShortMemory, "Short Memory"),
         (ModifierType.ThornyMonsters, "Thorny Monsters"),
+        (ModifierType.CursedLoot, "Cursed Loot"),
     };
 
     internal static string NameOf(ModifierType m)

@@ -142,6 +142,10 @@ public static class ModConfig
     // only loot the team can reach and also topping up when the open point stops making progress.
     public static ConfigEntry<bool> LootSafetyNetEnabled;
     public static ConfigEntry<bool> ChallengesEnabled;
+    // Level events: the twin-lever safe and the wandering merchant (src/Events). Cursed Loot is a surprise modifier.
+    public static ConfigEntry<bool> SafeEventEnabled, MerchantEventEnabled;
+    public static ConfigEntry<float> SafeEventChancePercent, MerchantEventChancePercent, MerchantStayMinutes, CursedLootMultiplier;
+    public static ConfigEntry<int> SafeMoneyMin, SafeMoneyMax, CursedLootCount, CursedLootDrainPerTick;
     // Fable Realm: the mod's own level (rooms from fablerealm.bundle) and its bean puzzle room.
     public static ConfigEntry<bool> FableRealmEnabled;
     public static ConfigEntry<bool> FableRealmVanillaStartRoom;
@@ -429,6 +433,7 @@ public static class ModConfig
         Modifiers.ModifierType.GreasedWheels      => "Freshly oiled wheels: C.A.R.T.s are much easier to push, even full and uphill.",
         Modifiers.ModifierType.ShortMemory        => "Monsters forget quickly: once they lose sight of you, they give up the chase sooner.",
         Modifiers.ModifierType.ThornyMonsters     => "About half the monsters grew thorns: hitting them with a melee weapon reflects up to 10% of the damage back at you.",
+        Modifiers.ModifierType.CursedLoot         => "A few valuables are cursed: worth three times as much, but while someone carries one it either calls monsters to the carrier or slowly drains the carrier's health.",
         Modifiers.ModifierType.MysteryBoxes       => "Mystery boxes appear around the map. Drop one monster soul into a box to roll a random upgrade, money, or a weapon/grenade for this level only. Each box takes one soul.",
         _                                         => $"The '{m}' surprise modifier.",
     };
@@ -586,6 +591,10 @@ public static class ModConfig
         }
         ChallengesEnabled = Module(cfg, "Challenges", "Enabled", true, "Challenges",
             "Run levels may get a challenge shrine: crouch on it to start a timed challenge (wisp escort, target practice, hunt, cull or smash). Winning gives a skill point for everyone, an upgrade or a cosmetic box. Host-side.");
+        SafeEventEnabled = cfg.Bind("Modules", "TwinLeverSafe", true,
+            "Random level event: a safe is hidden on the level with two levers in other rooms. Two players must hold both levers at the same time to open it: money plus an upgrade, a skill point for everyone, a costume piece or a cosmetic box. Needs at least two living players. Host-side.");
+        MerchantEventEnabled = cfg.Bind("Modules", "WanderingMerchant", true,
+            "Random level event: a wandering merchant stops on the level for a few minutes. He asks for particular valuables of this level and gives an upgrade, a skill point for everyone, a weapon, a costume piece or a cosmetic box for each one brought to his mat before he leaves. Host-side.");
         LootSafetyNetEnabled = Module(cfg, "Loot Safety Net", "Enabled", true, "LootSafetyNet",
             "Host-side: while an extraction point is open and the loot the team can reach is not enough to fill it, spawn more (replaces the game's own top-up, which also counts loot nobody can reach). Everyone gets a notice.");
         var spectatorMap = SpectatorMapConfig.Bind(cfg);
@@ -808,6 +817,30 @@ public static class ModConfig
             "Valuables take no damage / lose no value until a player grabs them for the first time (uses the game's own indestructible flag). Host-side.");
 
         // --- Challenges ---
+        SafeEventChancePercent = BindFloat(cfg,
+            "Level Events", "SafeChancePercent", 25f, 0f, 100f,
+            "TwinLeverSafe: chance that a run level gets the twin-lever safe (only with two or more living players).");
+        SafeMoneyMin = BindInt(cfg,
+            "Level Events", "SafeMoneyMin", 8000, 1000, 200000,
+            "TwinLeverSafe: smallest money prize in dollars, before depth scaling (+5% per difficulty step). Paid to the team wallet.");
+        SafeMoneyMax = BindInt(cfg,
+            "Level Events", "SafeMoneyMax", 20000, 1000, 400000,
+            "TwinLeverSafe: largest money prize in dollars, before depth scaling.");
+        MerchantEventChancePercent = BindFloat(cfg,
+            "Level Events", "MerchantChancePercent", 20f, 0f, 100f,
+            "WanderingMerchant: chance that a run level gets the wandering merchant.");
+        MerchantStayMinutes = BindFloat(cfg,
+            "Level Events", "MerchantStayMinutes", 6f, 1f, 20f,
+            "WanderingMerchant: how long the merchant stays on the level before he leaves with whatever he did not get.");
+        CursedLootCount = BindInt(cfg,
+            "Modifier Tuning", "CursedLootCount", 3, 1, 8,
+            "CursedLoot: how many valuables of the level are cursed (at most a third of the eligible ones). Souls, tiny valuables and jackpot rewards are never cursed.");
+        CursedLootMultiplier = BindFloat(cfg,
+            "Modifier Tuning", "CursedLootMultiplier", 3f, 1.5f, 6f,
+            "CursedLoot: a cursed valuable is worth its value times this.");
+        CursedLootDrainPerTick = BindInt(cfg,
+            "Modifier Tuning", "CursedLootDrainPerSecond", 1, 0, 10,
+            "CursedLoot: health a draining valuable takes from each player carrying it, every second. It never takes anyone below 10 HP.");
         ChallengeChancePercent = BindFloat(cfg,
             "Challenges", "ShrineChancePercent", 100f, 0f, 100f,
             "Chance that a run level gets a challenge shrine.");
