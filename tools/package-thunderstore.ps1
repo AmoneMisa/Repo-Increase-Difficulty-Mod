@@ -28,6 +28,11 @@ $project = Join-Path $repo 'IncreaseDifficultyMod.csproj'
 if ($projectXml.Project.PropertyGroup.Version -ne $manifest.version_number) {
     throw 'Project version does not match manifest.'
 }
+# BepInEx reads the plugin version from the BepInPlugin attribute, not from the assembly: check it too.
+$pluginSource = Get-Content -LiteralPath (Join-Path $repo 'src\Plugin.cs') -Raw
+if ($pluginSource -notmatch 'PLUGIN_VERSION\s*=\s*"([^"]+)"' -or $Matches[1] -ne $manifest.version_number) {
+    throw 'PluginInfo.PLUGIN_VERSION does not match manifest.'
+}
 Add-Type -AssemblyName System.Drawing
 $icon = [Drawing.Image]::FromFile((Join-Path $repo 'icon.png'))
 try {
