@@ -4,7 +4,8 @@ param(
     # for when the renamed package cannot go up yet. Plugin, GUID and version are identical; only the package
     # metadata differs (and the README/changelog drop the "this package moved" notes).
     [ValidateSet('DeepRunOverhaul', 'IncreaseDifficultyMod')]
-    [string]$Name = 'DeepRunOverhaul'
+    [string]$Name = 'DeepRunOverhaul',
+    [switch]$FableRealm
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,7 +37,9 @@ try {
     }
 } finally { $icon.Dispose() }
 
-& dotnet build $project -c Release -p:DeployToGame=false -p:NuGetAudit=false
+# Fable Realm is left out of releases for now: build without it and ship no room bundle (-FableRealm adds both).
+$fableArg = if ($FableRealm) { '-p:FableRealm=true' } else { '-p:FableRealm=false' }
+& dotnet build $project -c Release -p:DeployToGame=false -p:NuGetAudit=false $fableArg
 if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 $dll = Join-Path $repo 'bin\Release\DeepRunOverhaul.dll'
 $assembly = [Reflection.AssemblyName]::GetAssemblyName($dll)
@@ -93,7 +96,7 @@ $files = [ordered]@{
 }
 # Fable Realm rooms: loaded from the plugin's own folder (see src/FableRealm/FableLevel.cs).
 $fableBundle = Join-Path $repo 'src\FableRealm\fablerealm.bundle'
-if (Test-Path $fableBundle) { $files[($plugin -replace '[^/]+$', 'fablerealm.bundle')] = $fableBundle }
+if ($FableRealm -and (Test-Path $fableBundle)) { $files[($plugin -replace '[^/]+$', 'fablerealm.bundle')] = $fableBundle }
 $stream = [IO.File]::Open($zipPath, [IO.FileMode]::Create, [IO.FileAccess]::ReadWrite)
 $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
 try {

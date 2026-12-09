@@ -29,6 +29,7 @@ internal static class RitualLoot
             for (int i = 0; i < SkeletonCount; i++)
                 yield return new(SkeletonKey(i), LootMap.None, 2.2f, 4200, 5200, LootFragility.Sturdy);
             // Fable Realm bean puzzle: five light beans to carry and the heavy egg the giant bean leaves behind.
+            if (!FableRealm.FableLevel.Shipped) yield break;
             for (int i = 0; i < FableRealm.BeanPuzzleRules.Count; i++)
                 yield return new(FableRealm.BeanPuzzleRules.BeanKey(i), LootMap.None, .5f, 600, 900, LootFragility.Reinforced);
             yield return new(FableRealm.BeanPuzzleRules.EggKey, LootMap.None, 9f, FableRealm.BeanPuzzleRules.EggValue,

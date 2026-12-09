@@ -36,7 +36,7 @@ internal static class InteractiveValuables
                 if (ambient || RitualLoot.RequiredFromCollection(entry.Key)) Make(donor, entry, ambient);
             foreach (var entry in RitualLoot.RitualOnly) Make(donor, entry);
             // Fable Realm's own loot: only on that level, and only when the level and the collection are both on.
-            if (ambient && ModConfig.FableRealmEnabled.Value)
+            if (ambient && ModConfig.FableRealmOn)
             {
                 CollectionSpawnPools.Ensure(LootMap.Fable);
                 foreach (var entry in FableLoot.Entries) Make(donor, entry, true);

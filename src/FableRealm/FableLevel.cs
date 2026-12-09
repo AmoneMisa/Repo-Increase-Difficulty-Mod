@@ -27,6 +27,13 @@ namespace IncreaseHardMod.FableRealm;
 /// </summary>
 internal static class FableLevel
 {
+    /// <summary>Whether this build carries the level at all (MSBuild -p:FableRealm=true). Off in releases for now:
+    /// no level, no settings, no Fable loot, no bundle in the package.</summary>
+#if FABLE_REALM
+    internal static readonly bool Shipped = true;
+#else
+    internal static readonly bool Shipped = false;
+#endif
     internal const string LevelName = "Level - Fable Realm";
     internal const string BundleFile = "fablerealm.bundle";
     private const string ContractSuffix = ".fable_rooms.json";
@@ -48,7 +55,7 @@ internal static class FableLevel
         {
             if (_attempted || Plugin.Instance == null) return;
             _attempted = true;
-            if (!ModConfig.FableRealmEnabled.Value) return;
+            if (!ModConfig.FableRealmOn) return;
             try { Build(__instance); }
             catch (Exception error) { Level = null; Plugin.Log.LogError("[Fable] Level registration stopped: " + error); }
         }
@@ -63,7 +70,7 @@ internal static class FableLevel
         [HarmonyPrefix, HarmonyPriority(Priority.First)]
         private static bool Prefix(RunManager __instance)
         {
-            if (Level == null || !ModConfig.FableRealmForce.Value || !SemiFunc.IsMasterClientOrSingleplayer()) return true;
+            if (Level == null || ModConfig.FableRealmForce == null || !ModConfig.FableRealmForce.Value || !SemiFunc.IsMasterClientOrSingleplayer()) return true;
             __instance.levelCurrent = Level;
             Patches.Effects.MapVoteState.Clear(); // the vote's own prefix is skipped, so close its session here
             Plugin.Log.LogInfo("[Fable] ForceLevel is on: the next level is Fable Realm.");
