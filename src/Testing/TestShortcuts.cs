@@ -18,8 +18,8 @@ namespace IncreaseHardMod.Testing;
 internal static class TestShortcuts
 {
     internal static ConfigEntry<bool> SkipLevelsToShop, ForceFlameCart, ForceMysteryBoxes, FullInvulnerability,
-        ForceCursedLoot, ForceSafe, ForceMerchant;
-    internal static ConfigEntry<int> ShopCurrency;
+        ForceCursedLoot, ForceSafe, ForceMerchant, ForcePlants;
+    internal static ConfigEntry<int> ShopCurrency, CardPacks;
 
     internal static void Bind(ConfigFile cfg)
     {
@@ -36,15 +36,20 @@ internal static class TestShortcuts
             "TESTING ONLY. Host: every run level gets the twin-lever safe (still needs two living players).");
         ForceMerchant = cfg.Bind(section, "ForceWanderingMerchant", false,
             "TESTING ONLY. Host: every run level gets the wandering merchant, and he arrives 10 seconds in.");
+        ForcePlants = cfg.Bind(section, "ForceLevelPlants", false,
+            "TESTING ONLY. Host: every run level grows flytraps and spore mushrooms.");
         FullInvulnerability = cfg.Bind(section, "FullInvulnerability", false,
             "TESTING ONLY. Your own character takes no damage and cannot die (monsters, pits, explosions, everything). Works for each player on their own game; status effects, grabs and throws still happen.");
         ShopCurrency = cfg.Bind(section, "ShopCurrencyK", 0,
             new ConfigDescription("TESTING ONLY. Host: when the shop opens, raise the team's money to at least this many K ($1000s). 0 = off.",
                 new AcceptableValueRange<int>(0, 100000)));
+        CardPacks = cfg.Bind(section, "GiveCardPacks", 0,
+            new ConfigDescription("TESTING ONLY. Your own game: the next time you are in the shop, add this many unopened card packs to your album, then set this back to 0.",
+                new AcceptableValueRange<int>(0, 50)));
     }
 
     internal static bool Any => SkipLevelsToShop.Value || ForceFlameCart.Value || ForceMysteryBoxes.Value || ShopCurrency.Value > 0 ||
-        ForceCursedLoot.Value || ForceSafe.Value || ForceMerchant.Value;
+        ForceCursedLoot.Value || ForceSafe.Value || ForceMerchant.Value || ForcePlants.Value;
 
     private static bool Invulnerable(PlayerAvatar avatar) =>
         FullInvulnerability != null && FullInvulnerability.Value && avatar != null &&

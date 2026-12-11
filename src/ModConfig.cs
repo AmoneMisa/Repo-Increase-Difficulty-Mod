@@ -143,7 +143,8 @@ public static class ModConfig
     public static ConfigEntry<bool> LootSafetyNetEnabled;
     public static ConfigEntry<bool> ChallengesEnabled;
     // Level events: the twin-lever safe and the wandering merchant (src/Events). Cursed Loot is a surprise modifier.
-    public static ConfigEntry<bool> SafeEventEnabled, MerchantEventEnabled;
+    public static ConfigEntry<bool> SafeEventEnabled, MerchantEventEnabled, LevelPlantsEnabled;
+    public static ConfigEntry<float> LevelPlantsChancePercent;
     public static ConfigEntry<float> SafeEventChancePercent, MerchantEventChancePercent, MerchantStayMinutes, CursedLootMultiplier;
     public static ConfigEntry<int> SafeMoneyMin, SafeMoneyMax, CursedLootCount, CursedLootDrainPerTick;
     // Fable Realm: the mod's own level (rooms from fablerealm.bundle) and its bean puzzle room.
@@ -234,7 +235,13 @@ public static class ModConfig
     public static ConfigEntry<bool> CourierStarterCoinGiven;
     public static ConfigEntry<bool> CourierDangerIcon, CourierDangerSound;
     public static ConfigEntry<float> CourierCoinChance;
-    public static ConfigEntry<UnityEngine.KeyCode> CourierMenuKey;
+    public static ConfigEntry<UnityEngine.KeyCode> CourierMenuKey, CourierAttackKey;
+    // Card collection: card packs found on levels ($100 valuables); every extracted pack gives each player a pack to open
+    // in the shop. The album is kept per player on their own machine.
+    public static ConfigEntry<bool> CardsEnabled;
+    public static ConfigEntry<int> CardPacksMin, CardPacksMax;
+    public static ConfigEntry<string> CardPacks, CardCollection;
+    public static ConfigEntry<UnityEngine.KeyCode> CardAlbumKey;
     public static ConfigEntry<int> SoulCartValueCap;
     public static ConfigEntry<float> WideCartWidth;
     public static ConfigEntry<int> FlameDamagePerSecond, FlameCartValueCap, FlameCartPriceMinK, FlameCartPriceMaxK;
@@ -509,6 +516,18 @@ public static class ModConfig
         if (UnityEngine.Mathf.Approximately(CourierCoinChance.Value, .2f)) CourierCoinChance.Value = Courier.CourierRules.CoinChance; // the old default
         CourierMenuKey = cfg.Bind("Courier", "MenuKey", UnityEngine.KeyCode.C, "Opens the courier command menu. Arrow keys move, Enter/Right picks, Left goes back.");
         if (CourierMenuKey.Value == UnityEngine.KeyCode.G) CourierMenuKey.Value = UnityEngine.KeyCode.C;
+        CourierAttackKey = cfg.Bind("Courier", "AttackKey", UnityEngine.KeyCode.X,
+            "Beastmaster role, level 4+: sends your courier at the monster you look at (or the nearest one). Press again to call it back.");
+        CardsEnabled = cfg.Bind("Modules", "CardCollection", true,
+            "Card packs ($100 valuables) of five sets (monsters, riches, extractors, pets, upgrades) turn up on levels. Every pack the team extracts gives each player one unopened pack of that set; open them in the shop with the album key. Each player keeps their own album; cards can repeat. Host-side for spawning.");
+        CardPacks = cfg.Bind("Card Collection", "UnopenedPacksBySet", "",
+            new ConfigDescription("Your unopened card packs of each set (saved here; opened in the shop). Do not edit.", null, HideFromRepoConfig));
+        CardPacksMin = BindInt(cfg, "Card Collection", "PacksPerLevelMin", 1, 0, 10, "HOST: fewest card packs placed on a run level.");
+        CardPacksMax = BindInt(cfg, "Card Collection", "PacksPerLevelMax", 2, 0, 10, "HOST: most card packs placed on a run level.");
+        CardCollection = cfg.Bind("Card Collection", "Album", "",
+            new ConfigDescription("Your cards and how many of each (saved here). Do not edit.", null, HideFromRepoConfig));
+        CardAlbumKey = cfg.Bind("Card Collection", "AlbumKey", UnityEngine.KeyCode.O,
+            "Opens the card album in the shop: open packs, look through your cards.");
         CustomCartsEnabled = Module(cfg, "Gear", "CustomCartsEnabled", true, "CustomCarts", "Sell the Soul C.A.R.T. (small, souls only), the Wide C.A.R.T. and the Double-Decker C.A.R.T.");
         SoulCartValueCap = BindInt(cfg, "Carts", "SoulCartValueCap", 65000, 1000, 65000, "Value of souls the Soul C.A.R.T. hatch can store, up to $65,000.");
         if (SoulCartValueCap.Value == 55000) SoulCartValueCap.Value = 65000;
@@ -593,6 +612,10 @@ public static class ModConfig
             "Run levels may get a challenge shrine: crouch on it to start a timed challenge (wisp escort, target practice, hunt, cull or smash). Winning gives a skill point for everyone, an upgrade or a cosmetic box. Host-side.");
         SafeEventEnabled = cfg.Bind("Modules", "TwinLeverSafe", true,
             "Random level event: a safe is hidden on the level with two levers in other rooms. Two players must hold both levers at the same time to open it: money plus an upgrade, a skill point for everyone, a costume piece or a cosmetic box. Needs at least two living players. Host-side.");
+        LevelPlantsEnabled = cfg.Bind("Modules", "LevelPlants", true,
+            "Run levels may grow Venus flytraps on walls (stand next to one for over a second and it swallows you: mash jump or have a teammate hold interact at it within 8 s, or die) and spore mushrooms on floors (step on them: 10 s of hazy view, a failing flashlight and monsters drawn to you). Host-side.");
+        LevelPlantsChancePercent = BindFloat(cfg, "Level Events", "PlantsChancePercent", 60f, 0f, 100f,
+            "LevelPlants: chance that a run level grows flytraps (1-3) and spore mushrooms (2-4).");
         MerchantEventEnabled = cfg.Bind("Modules", "WanderingMerchant", true,
             "Random level event: a wandering merchant stops on the level for a few minutes. He asks for particular valuables of this level and gives an upgrade, a skill point for everyone, a weapon, a costume piece or a cosmetic box for each one brought to his mat before he leaves. Host-side.");
         LootSafetyNetEnabled = Module(cfg, "Loot Safety Net", "Enabled", true, "LootSafetyNet",

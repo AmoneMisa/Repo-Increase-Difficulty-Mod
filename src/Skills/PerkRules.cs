@@ -28,6 +28,9 @@ public static class PerkRules
     internal static float CritChance(int rank) => CritChancePerRank * Math.Clamp(rank, 0, 5);
     internal static float CritExpected(int rank) => 1f + CritChance(rank) * (CritMultiplier - 1f);
     internal static float HitsSaved(int hits, int rank) => hits <= 0 ? 0f : hits * (1f - 1f / CritExpected(rank));
+    /// <summary>Critical Strike with extra chance on top of the rank's (the Samurai role).</summary>
+    internal static int Crit(int damage, int rank, float extraChance, double roll) =>
+        damage > 0 && roll < CritChance(rank) + Math.Max(0f, extraChance) ? (int)Math.Round(damage * CritMultiplier, MidpointRounding.AwayFromZero) : damage;
     internal static int Crit(int damage, int rank, double roll) =>
         damage > 0 && roll < CritChance(rank) ? (int)Math.Round(damage * CritMultiplier, MidpointRounding.AwayFromZero) : damage;
     internal static float SapperFactor(int rank) => rank <= 0 ? 1f : rank == 1 ? .85f : rank == 2 ? .75f : .65f;

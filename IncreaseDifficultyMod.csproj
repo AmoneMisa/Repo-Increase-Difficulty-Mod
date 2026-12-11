@@ -6,7 +6,7 @@
     <Product>DeepRunOverhaul</Product>
     <!-- Preserve code/resource identities and saved integrations after the public rename. -->
     <RootNamespace>DeepRunOverhaul</RootNamespace>
-    <Version>0.10.19</Version>
+    <Version>0.10.20</Version>
     <LangVersion>latest</LangVersion>
     <!-- Unity fixture DLLs must never become candidates for resolving the game's Assembly-CSharp. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\UnityCloneRegression\Library\**;tests\UnityCloneRegression\Temp\**;tests\UnityCloneRegression\Logs\**;tests\UnityCloneRegression\UserSettings\**</DefaultItemExcludes>
@@ -52,6 +52,8 @@
     <!-- Prepared monster silhouettes (made by MonsterIcons from the monsters themselves); fixed names keep spaces intact. -->
     <EmbeddedResource Include="src\MonsterIcons\*.png" LogicalName="DeepRunOverhaul.MonsterIcon.%(Filename)%(Extension)" />
     <EmbeddedResource Include="src\Art\*.bundle" />
+    <!-- Card pictures (tools/build_card_art.py): JPEG atlases per set and pack covers. -->
+    <EmbeddedResource Include="src\Cards\Art\*.jpg" LogicalName="DeepRunOverhaul.Cards.%(Filename)%(Extension)" />
     <EmbeddedResource Include="src\Audio\*.wav" />
     <!-- Fable Realm: the recipe contract is embedded; the room bundle ships as a file beside the DLL. -->
     <EmbeddedResource Include="src\FableRealm\fable_rooms.json" Condition="'$(FableRealm)' == 'true'" />

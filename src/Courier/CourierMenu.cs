@@ -48,6 +48,8 @@ internal sealed class CourierMenu
             Open = !Open; _page = Page.Main; _cursor = 0;
             if (!Open) { _view.Hide(); return; }
         }
+        if (!chat && !Open && Input.GetKeyDown(ModConfig.CourierAttackKey.Value) && CourierGacha.HasCourier && Attacker())
+            manager.Request(CourierManager.Op.Attack, AimedEnemy(), 0);
         if (!Open) return;
         if (PlayerAvatar.instance == null || PlayerAvatar.instance.isDisabled) { Close(); return; }
 
@@ -214,6 +216,21 @@ internal sealed class CourierMenu
 
     private static int Lv(string node) => Skills.SkillEffects.LocalLevel(node);
 
+    /// <summary>The local player holds the Beastmaster role at the level that lets the courier attack.</summary>
+    private static bool Attacker() => Lv(C.Beastmaster) >= CourierRules.BiteRoleLevel;
+
+    /// <summary>The index of the monster under the crosshair, or -1 (the host then picks the one nearest you).</summary>
+    private static int AimedEnemy()
+    {
+        var camera = PingController.ActiveCamera();
+        if (camera == null) return -1;
+        var ray = camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
+        if (!PingController.TryAim(ray, CourierRules.AttackAimRange, out var hit)) return -1;
+        var parent = hit.collider.GetComponentInParent<EnemyParent>();
+        var enemy = parent != null ? parent.Enemy : hit.collider.GetComponentInParent<Enemy>();
+        return enemy != null ? SemiFunc.EnemyGetIndex(enemy) : -1;
+    }
+
     private List<Entry> MainPage(CourierManager m)
     {
         var list = new List<Entry>();
@@ -284,6 +301,17 @@ internal sealed class CourierMenu
         }
         Head(C.CourierHeadTrail, CourierManager.Op.HeadTrail, L.L("SHOW THE PATH TO A HEAD", "ПОКАЗАТЬ ПУТЬ К ГОЛОВЕ"));
         Head(C.CourierHeadFetch, CourierManager.Op.HeadFetch, L.L("BRING A HEAD", "ПРИНЕСТИ ГОЛОВУ"));
+        if (Lv(C.Beastmaster) > 0)
+        {
+            bool attack = Attacker(), onLevel = SemiFunc.RunIsLevel();
+            string key = ModConfig.CourierAttackKey.Value.ToString().ToUpperInvariant();
+            list.Add(new Entry
+            {
+                Text = L.L("ATTACK", "АТАКОВАТЬ"), Locked = !attack,
+                Note = !attack ? L.L("ROLE LV 4", "РОЛЬ УР. 4") : !onLevel ? L.L("LEVELS ONLY", "ТОЛЬКО НА УРОВНЕ") : $"[{key}]",
+                Enabled = attack && onLevel, Pick = () => { m.Request(CourierManager.Op.Attack, AimedEnemy(), 0); Close(); },
+            });
+        }
         bool dash = Lv(C.CourierDash) > 0;
         list.Add(new Entry
         {
@@ -340,7 +368,7 @@ internal sealed class CourierMenu
     private List<Entry> TruckPage(CourierManager m)
     {
         var list = new List<Entry>();
-        float cap = CourierRules.MaxLoad(Lv(C.CourierLoad));
+        float cap = CourierRules.MaxLoad(Lv(C.CourierLoad)) * Skills.TradeOffs.Factor(SemiFunc.PlayerAvatarLocal(), Skills.Fx.CourierLoad);
         foreach (var attributes in UnityEngine.Object.FindObjectsByType<ItemAttributes>(FindObjectsSortMode.None))
         {
             if (list.Count >= 24) break;

@@ -25,6 +25,119 @@ internal static class SkillText
     // The instinct line: trigger, buff, then the level ladder shared by all of them.
     private static string Instinct(string trigger, string buff) => $"When {trigger.Substring(0, 1).ToLowerInvariant()}{trigger.Substring(1)}: {buff} for 3/4/5 s (by level). Cooldown 60/45/30 s.";
 
+    // ---- roles: effect lines with the numbers of one level --------------------------------------------------
+
+    private static string Signed(float f) => (f >= 0 ? "+" : "") + Mathf.RoundToInt(f * 100f) + "%";
+
+    /// <summary>One effect as a line: a factor shows its change in percent, an amount its value.</summary>
+    internal static string FxLine(Fx fx, float factor, float amount)
+    {
+        bool ru = Russian;
+        string Label(string en, string r) => ru ? r : en;
+        string change = Signed(factor - 1f);
+        switch (fx)
+        {
+            case Fx.MeleeStunSeconds: return Label($"+{amount:0.#} s melee stun", $"+{amount:0.#} с оглушения в ближнем бою");
+            case Fx.StatusCapSeconds: return Label($"status cap {amount:0.#} s", $"предел статусов {amount:0.#} с");
+            case Fx.LuckyLevels: return Label($"+{amount:0.#} Lucky Finder levels", $"+{amount:0.#} ур. «Везунчика»");
+            case Fx.StaminaRecharge: return Label($"{Signed(amount)} stamina recharge", $"{Signed(amount)} к восстановлению стамины");
+            case Fx.LootValue: return Label($"{Signed(amount)} value of loot you pick up first", $"{Signed(amount)} к цене лута, поднятого вами первым");
+            case Fx.LootStrengthLevels: return Label($"+{amount:0.#} Strength with loot", $"+{amount:0.#} силы с лутом");
+            case Fx.CritChance: return Label($"{Mathf.RoundToInt(amount * 100)}% chance of a double melee hit", $"шанс {Mathf.RoundToInt(amount * 100)}% двойного удара");
+            case Fx.FreeShotChance: return Label($"{Mathf.RoundToInt(amount * 100)}% chance of a free gun shot", $"шанс {Mathf.RoundToInt(amount * 100)}% выстрела без заряда");
+            case Fx.FreeCartShotChance: return Label($"{Mathf.RoundToInt(amount * 100)}% chance of a free cart shot", $"шанс {Mathf.RoundToInt(amount * 100)}% выстрела тележки без заряда");
+            case Fx.DodgeChance: return Label($"{Mathf.RoundToInt(amount * 100)}% chance to dodge a hit", $"шанс {Mathf.RoundToInt(amount * 100)}% увернуться от удара");
+            case Fx.BlockChance: return Label($"{Mathf.RoundToInt(amount * 100)}% chance to take half a hit", $"шанс {Mathf.RoundToInt(amount * 100)}% получить половину урона");
+        }
+        string what = fx switch
+        {
+            Fx.GunDamage => Label("gun damage", "урона оружием"),
+            Fx.CartDamage => Label("cart weapon damage", "урона тележки"),
+            Fx.MeleeDamage => Label("melee damage", "урона в ближнем бою"),
+            Fx.GrenadeDamage => Label("grenade damage", "урона гранатами"),
+            Fx.TumbleDamage => Label("tumble damage", "урона в кувырке"),
+            Fx.DamageDealt => Label("damage", "урона"),
+            Fx.DamageTaken => Label("damage taken", "получаемого урона"),
+            Fx.LightGunDamage => Label("handgun, revolver, laser gun and crossbow damage", "урона пистолета, револьвера, лазера и арбалета"),
+            Fx.ShotgunDamage => Label("shotgun damage", "урона дробовика"),
+            Fx.StatusLength => Label("status length", "к длительности статусов"),
+            Fx.StunLength => Label("stun length", "к длительности оглушений"),
+            Fx.GrabHold => Label("monster hold time", "к удержанию монстров"),
+            Fx.GrabStrength => Label("grab strength", "силы захвата"),
+            Fx.BatteryItems => Label("item battery drain", "расхода батарей предметов"),
+            Fx.BatteryGuns => Label("gun battery drain", "расхода батарей оружия"),
+            Fx.BatteryDrones => Label("drone battery drain", "расхода батарей дронов"),
+            Fx.BatteryOrbs => Label("orb battery drain", "расхода батарей сфер"),
+            Fx.WalkSpeed => Label("walking speed", "скорости ходьбы"),
+            Fx.SprintSpeed => Label("sprint speed", "скорости бега"),
+            Fx.CrouchSpeed => Label("crouching speed", "скорости в присяде"),
+            Fx.SprintStamina => Label("sprint stamina cost", "стамины на бег"),
+            Fx.MaxStamina => Label("max stamina", "макс. стамины"),
+            Fx.RegenRate => Label("HP regeneration", "к регенерации HP"),
+            Fx.SelfHeal => Label("health packs on you", "лечения аптечками"),
+            Fx.MedicShare => Label("Field Medic for teammates", "к полевому медику"),
+            Fx.FlashWidth => Label("beam width", "ширины луча"),
+            Fx.FlashRange => Label("beam reach", "дальности луча"),
+            Fx.FlashBright => Label("beam brightness", "яркости луча"),
+            Fx.AutoscanReach => Label("Autoscan reach", "радиуса автоскана"),
+            Fx.Noise => Label("noise monsters hear", "шума для монстров"),
+            Fx.CrystalCharge => Label("crystal charge", "заряда кристаллов"),
+            Fx.LootBreakLoss => Label("value lost when loot breaks", "потери цены при поломке лута"),
+            Fx.HoldingLootSpeed => Label("speed with loot", "скорости с лутом"),
+            Fx.MaxHealth => Label("max HP (next level)", "макс. HP (со след. уровня)"),
+            Fx.CourierHealth => Label("courier health", "здоровья курьера"),
+            Fx.CourierSpeed => Label("courier speed", "скорости курьера"),
+            Fx.CourierLoad => Label("courier load", "груза курьера"),
+            _ => fx.ToString(),
+        };
+        return change + " " + what;
+    }
+
+    private static readonly System.Collections.Generic.HashSet<Fx> Additive = new()
+    {
+        Fx.MeleeStunSeconds, Fx.StatusCapSeconds, Fx.LuckyLevels, Fx.StaminaRecharge, Fx.LootValue, Fx.LootStrengthLevels,
+        Fx.CritChance, Fx.FreeShotChance, Fx.FreeCartShotChance, Fx.DodgeChance, Fx.BlockChance,
+    };
+
+    /// <summary>A role's upsides at one level (with the duplicate weakening, if any), as one line.</summary>
+    internal static string RoleUpsides(Role role, int level, float upScale)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var (fx, _) in role.Up)
+        {
+            string line = Additive.Contains(fx) ? FxLine(fx, 1f, RoleRules.Sum(role, level, fx, upScale))
+                : FxLine(fx, RoleRules.Factor(new Role { Up = role.Up }, level, fx, upScale), 0f);
+            if (!parts.Contains(line)) parts.Add(line);
+        }
+        return string.Join(", ", parts);
+    }
+
+    internal static string RoleDownsides(Role role)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var (fx, v) in role.Down) parts.Add(Additive.Contains(fx) ? FxLine(fx, 1f, v) : FxLine(fx, v, 0f));
+        return string.Join(", ", parts);
+    }
+
+    internal static string RoleAura(Role role, float share)
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var (fx, _) in role.Aura) parts.Add(FxLine(fx, RoleRules.AuraFactor(role, share, fx), 0f));
+        return string.Join(", ", parts);
+    }
+
+    internal static string PageName(SkillPage page) => page switch
+    {
+        SkillPage.Recon => Russian ? "Разведка" : "Recon",
+        SkillPage.Combat => Russian ? "Бой" : "Combat",
+        SkillPage.Survival => Russian ? "Выживание" : "Survival",
+        SkillPage.Utility => Russian ? "Снаряжение" : "Utility",
+        SkillPage.Arsenal => Russian ? "Арсенал" : "Arsenal",
+        SkillPage.Contracts => Russian ? "Контракты" : "Contracts",
+        SkillPage.Courier => Russian ? "Курьер" : "Courier",
+        _ => Russian ? "Роли" : "Roles",
+    };
+
     internal static string Describe(string id)
     {
         if (Russian)
@@ -39,6 +152,11 @@ internal static class SkillText
             string perRank = (100f * max / C.Find(node).MaxLevel).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
             return $"+{perRank} {weapon} damage per level (+{Pct(max)} at max).";
         }
+        var role = RoleRules.Find(id);
+        if (role != null)
+            return Russian
+                ? $"На 5 уровне: {role.Up5Ru}.  <color=#FF8C8C>Минус с 1 уровня: {role.DownRu}.</color>"
+                : $"At level 5: {role.Up5}.  <color=#FF8C8C>Downside from level 1: {role.Down5}.</color>";
         var tradeOff = TradeOffRules.Find(id);
         if (tradeOff != null)
             return Russian && tradeOff.UpRu != null

@@ -15,7 +15,7 @@ public static class PluginInfo
     // the config file, saved upgrade/perk IDs and cosmetic IDs ("modded:IncreaseDifficultyMod.*") all depend on it.
     public const string PLUGIN_GUID = "com.kubai.increasehardmod";
     public const string PLUGIN_NAME = "DeepRunOverhaul";
-    public const string PLUGIN_VERSION = "0.10.19";
+    public const string PLUGIN_VERSION = "0.10.20";
 }
 
 [BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
@@ -109,6 +109,8 @@ public class Plugin : BaseUnityPlugin
         netObject.AddComponent<RoundResultsHud>();
         // Black Market (shop): pay to block unwanted modifiers / economies. Keyboard driven.
         netObject.AddComponent<Economy.BlackMarketHud>();
+        netObject.AddComponent<Cards.CardAlbumHud>();
+        netObject.AddComponent<Cards.CardPerks>();
         // Item Unstuck: host-side valuable safety net (relocate stuck loot, invuln-until-grab)
         // plus a client-side undamaged-value HUD.
         netObject.AddComponent<ItemUnstuckController>();

@@ -126,7 +126,7 @@ internal static class SkillStore
 
     internal static SkillLoadout LoadoutOf(string steamId)
     {
-        var loadout = new SkillLoadout { Earned = EarnedPoints(steamId) };
+        var loadout = new SkillLoadout { Earned = EarnedPoints(steamId), RunLevel = RunLevel() };
         foreach (var node in SkillCatalog.All)
         {
             int bought = Raw(node.Id, steamId);
@@ -138,6 +138,12 @@ internal static class SkillStore
             }
         }
         return loadout;
+    }
+
+    /// <summary>Levels completed in this run (roles need 20, 25, 30, 35, 40).</summary>
+    internal static int RunLevel()
+    {
+        try { return RunManager.instance != null ? RunManager.instance.levelsCompleted : -1; } catch { return -1; }
     }
 
     internal static SkillLoadout LocalLoadout() => LoadoutOf(SemiFunc.PlayerAvatarLocal()?.steamID);
@@ -205,8 +211,8 @@ internal static class SkillStore
         string text = ru ? block switch
         {
             BuyBlock.None when op == OpRespec => "Очки навыков возвращены",
-            BuyBlock.None when op == OpTradeOffReset => "Очки за компромиссы возвращены",
-            BuyBlock.NothingSpent when op == OpTradeOffReset => "Нет компромиссов для сброса",
+            BuyBlock.None when op == OpTradeOffReset => "Очки за компромиссы и роль возвращены",
+            BuyBlock.NothingSpent when op == OpTradeOffReset => "Нет компромиссов и роли для сброса",
             BuyBlock.NoMoney when op == OpTradeOffReset => $"Сброс компромиссов стоит ${ModConfig.SkillTradeOffResetCost.Value}K",
             BuyBlock.WrongPlace when op == OpTradeOffReset => "Сбросить компромиссы можно в магазине или грузовике",
             BuyBlock.None => $"Изучено: «{name}» ({LocalLevel(nodeId)}/{node?.MaxLevel})",
@@ -218,15 +224,18 @@ internal static class SkillStore
             BuyBlock.NothingSpent => "Очки навыков ещё не потрачены",
             BuyBlock.NotReady => "Дерево навыков ещё загружается",
             BuyBlock.QuestOnly => $"«{name}» даётся только за особые контракты",
+            BuyBlock.GateNotMet when node?.Role == true => $"Для «{name}» нужно больше очков на странице «{SkillText.PageName(SkillRules.MissingRolePoints(LocalLoadout(), nodeId)?.Page ?? SkillPage.Roles)}»",
             BuyBlock.GateNotMet => $"Для «{name}» нужно больше очков в навыках этой страницы",
             BuyBlock.TierTaken => "На этом уровне уже выбран компромисс (сбросьте компромиссы, чтобы поменять)",
             BuyBlock.NeedLowerTier => $"Для «{name}» сначала нужен компромисс уровнем ниже",
+            BuyBlock.RoleTaken => "Роль уже выбрана: роли не сочетаются (сбросьте компромиссы и роль, чтобы поменять)",
+            BuyBlock.NeedMapLevel => $"Следующий уровень «{name}» откроется после {RoleRules.MapLevelFor(LocalLevel(nodeId) + 1)} пройденных уровней",
             _ => "Это изучить нельзя",
         } : block switch
         {
             BuyBlock.None when op == OpRespec => "Skill points refunded",
-            BuyBlock.None when op == OpTradeOffReset => "Trade-off points refunded",
-            BuyBlock.NothingSpent when op == OpTradeOffReset => "No trade-off skills to reset",
+            BuyBlock.None when op == OpTradeOffReset => "Trade-off and role points refunded",
+            BuyBlock.NothingSpent when op == OpTradeOffReset => "No trade-offs or role to reset",
             BuyBlock.NoMoney when op == OpTradeOffReset => $"Trade-off reset costs ${ModConfig.SkillTradeOffResetCost.Value}K",
             BuyBlock.WrongPlace when op == OpTradeOffReset => "Reset trade-offs in the shop or truck",
             BuyBlock.None => $"Learned {name} ({LocalLevel(nodeId)}/{node?.MaxLevel})",
@@ -238,9 +247,12 @@ internal static class SkillStore
             BuyBlock.NothingSpent => "No skill points spent yet",
             BuyBlock.NotReady => "Skill tree is still loading",
             BuyBlock.QuestOnly => $"{name} comes only from special contracts",
+            BuyBlock.GateNotMet when node?.Role == true => $"{name} needs more points on the {SkillText.PageName(SkillRules.MissingRolePoints(LocalLoadout(), nodeId)?.Page ?? SkillPage.Roles)} page",
             BuyBlock.GateNotMet => $"{name} needs more points in this page's perks",
             BuyBlock.TierTaken => "You already hold a trade-off on this tier (reset trade-offs to swap)",
             BuyBlock.NeedLowerTier => $"{name} needs a trade-off from the tier below first",
+            BuyBlock.RoleTaken => "You already hold a role: roles don't mix (reset trade-offs and role to swap)",
+            BuyBlock.NeedMapLevel => $"{name}'s next level opens after {RoleRules.MapLevelFor(LocalLevel(nodeId) + 1)} levels completed",
             _ => "Can't learn that",
         };
         HudNotify.Toast(text, block == BuyBlock.None ? HudStyle.Good : HudStyle.Bad, 2.5f, "skills");

@@ -165,6 +165,8 @@ foreach(byte kind in new byte[]{9,10,11,12,13,14,15}){int before=PingController.
 {bool was=PhotonNetwork.IsMasterClient;PhotonNetwork.IsMasterClient=false;
  Send(IncreaseHardMod.Events.CursedLoot.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.CursedLoot.Received==0,"Non-host cannot curse valuables");
  Send(IncreaseHardMod.Events.CursedLoot.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.CursedLoot.Received==1,"Host cursed loot list is delivered");
+ Send(IncreaseHardMod.Cards.CardPacks.EventCode,new object[]{1},3);Check(IncreaseHardMod.Cards.CardPacks.Received==0,"Non-host cannot hand out card packs");
+ Send(IncreaseHardMod.Cards.CardPacks.EventCode,new object[]{1});Check(IncreaseHardMod.Cards.CardPacks.Received==1,"Host card pack grant is delivered");
  Send(IncreaseHardMod.Events.WanderingMerchant.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.WanderingMerchant.Received==0,"Non-host cannot send merchant state");
  Send(IncreaseHardMod.Events.WanderingMerchant.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.WanderingMerchant.Received==1,"Host merchant state is delivered");
  Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.TwinLeverSafe.Received==0,"Non-host cannot send safe state");
@@ -197,4 +199,10 @@ foreach(var raw in new object[]{null,42,new object[]{0,100,true},new object[]{10
 Check(IncreaseHardMod.Valuables.LootSafetyNet.Shown==0,"Malformed loot notices ignored");
 Send(ModNetwork.LootNoticeEventCode,new object[]{3,12000,true},3);Check(IncreaseHardMod.Valuables.LootSafetyNet.Shown==0,"Non-host cannot raise a loot notice");
 Send(ModNetwork.LootNoticeEventCode,new object[]{3,12000,true});Check(IncreaseHardMod.Valuables.LootSafetyNet.Shown==1&&IncreaseHardMod.Valuables.LootSafetyNet.Last==(3,12000,true),"Host loot notice is delivered");
+PhotonNetwork.IsMasterClient=false;
+Send(IncreaseHardMod.Plants.LevelPlants.EventCode,new object[]{1},3);Check(IncreaseHardMod.Plants.LevelPlants.Received==0,"Non-host cannot rewrite plant state");
+Send(IncreaseHardMod.Plants.LevelPlants.EventCode,new object[]{1});Check(IncreaseHardMod.Plants.LevelPlants.Received==1,"Host plant state is delivered");
+Send(IncreaseHardMod.Plants.LevelPlants.RequestCode,new object[]{1},3);Check(IncreaseHardMod.Plants.LevelPlants.Requests==0,"A guest ignores plant requests");
+PhotonNetwork.IsMasterClient=true;
+Send(IncreaseHardMod.Plants.LevelPlants.RequestCode,new object[]{1},3);Check(IncreaseHardMod.Plants.LevelPlants.Requests==1,"The host takes plant requests");
 Console.WriteLine("NETWORK_AUDIT_PASS: "+checks);

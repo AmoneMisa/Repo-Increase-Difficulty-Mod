@@ -74,7 +74,7 @@ internal static class SkillEffects
         if (Has(shooter, C.Marksman)) multiplier += RootBonus;
         var node = C.Find(NodeFor(weapon));
         if (node != null) multiplier += WeaponDamageMax(node.Id) * Level(shooter, node.Id) / node.MaxLevel;
-        return multiplier * TradeOffs.DamageFactor(shooter, TradeOffs.KindOf(weapon));
+        return multiplier * TradeOffs.DamageFactor(shooter, TradeOffs.KindOf(weapon)) * Roles.WeaponFactor(shooter, weapon);
     }
 
     internal static Weapon WeaponOf(GameObject source)
@@ -320,6 +320,8 @@ internal static class SkillEffects
                 range *= TradeOffs.Factor(owner, Fx.FlashRange);
                 bright *= TradeOffs.Factor(owner, Fx.FlashBright);
             }
+            var (sporeBright, sporeRange) = Plants.LevelPlants.Flashlight(owner); // spore mushrooms: a failing beam
+            range *= sporeRange; bright *= sporeBright;
             light.range = beam.Range * range;
             light.spotAngle = Mathf.Min(170f, beam.Angle * angle);
             light.intensity *= bright * FlashStun.Flare(owner); // the game rewrites intensity every frame, so this never compounds
@@ -356,10 +358,11 @@ internal static class SkillEffects
             // Second Wind: whatever the game recharged since last frame, recharge a share more.
             float now = controller.EnergyCurrent;
             float gained = now - _last;
-            int wind = Level(avatar, C.SecondWind);
-            if (wind > 0 && gained > 0f && gained < 20f && now < controller.EnergyStart)
+            // Shadow role: a further share on top.
+            float share = Level(avatar, C.SecondWind) * Mathf.Max(0f, ModConfig.SkillSecondWindPerLevel.Value) + TradeOffs.Sum(avatar, Fx.StaminaRecharge);
+            if (share > 0f && gained > 0f && gained < 20f && now < controller.EnergyStart)
             {
-                now = Mathf.Min(controller.EnergyStart, now + gained * wind * Mathf.Max(0f, ModConfig.SkillSecondWindPerLevel.Value));
+                now = Mathf.Min(controller.EnergyStart, now + gained * share);
                 controller.EnergyCurrent = now;
             }
             _last = now;

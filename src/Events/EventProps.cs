@@ -141,6 +141,7 @@ internal static class EventProps
         list.AddRange(Challenges.ChallengeManager.Positions());
         list.AddRange(TwinLeverSafe.Positions());
         list.AddRange(WanderingMerchant.Positions());
+        list.AddRange(Plants.LevelPlants.Positions());
         return list;
     }
 

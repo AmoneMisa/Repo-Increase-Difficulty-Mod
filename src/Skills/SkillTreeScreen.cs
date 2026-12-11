@@ -18,7 +18,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
     private static SkillTreeScreen _instance;
     private static bool _openRequested;
 
-    private static readonly SkillPage[] Pages = { SkillPage.Recon, SkillPage.Combat, SkillPage.Survival, SkillPage.Utility, SkillPage.Arsenal, SkillPage.Contracts, SkillPage.Courier };
+    private static readonly SkillPage[] Pages = { SkillPage.Recon, SkillPage.Combat, SkillPage.Survival, SkillPage.Utility, SkillPage.Arsenal, SkillPage.Contracts, SkillPage.Courier, SkillPage.Roles };
     // " · BONUS +2/5 POWER (3 TO NEXT)": the page's main-stat bonuses from points spent on it (SectionBonusRules).
     private static string PageBonusText(SkillLoadout loadout, SkillPage page)
     {
@@ -32,15 +32,16 @@ internal sealed class SkillTreeScreen : MonoBehaviour
         return $" · {L("BONUS", "БОНУС")} {parts}{tail}";
     }
 
-    private static readonly string[] PageNames = { "RECON", "COMBAT", "SURVIVAL", "UTILITY", "ARSENAL", "CONTRACTS", "COURIER" };
-    private static readonly string[] PageNamesRu = { "РАЗВЕДКА", "БОЙ", "ВЫЖИВАНИЕ", "СНАРЯЖЕНИЕ", "АРСЕНАЛ", "КОНТРАКТЫ", "КУРЬЕР" };
+    private static readonly string[] PageNames = { "RECON", "COMBAT", "SURVIVAL", "UTILITY", "ARSENAL", "CONTRACTS", "COURIER", "ROLES" };
+    private static readonly string[] PageNamesRu = { "РАЗВЕДКА", "БОЙ", "ВЫЖИВАНИЕ", "СНАРЯЖЕНИЕ", "АРСЕНАЛ", "КОНТРАКТЫ", "КУРЬЕР", "РОЛИ" };
     private static bool Ru => SkillText.Russian;
     private static string L(string en, string ru) => Ru ? ru : en;
-    private static readonly string[] TabLabels = { "1", "2", "3", "4", "5", "6", "7" }; // one per page: the Courier page (7) had no tab
+    private static readonly string[] TabLabels = { "1", "2", "3", "4", "5", "6", "7", "8" }; // one per page: the Courier page (7) had no tab
     private static readonly Color[] Accents =
     {
         new(.35f, .9f, 1f), new(1f, .42f, .32f), new(.3f, 1f, .78f), new(.82f, .5f, 1f), new(1f, .84f, .3f), new(1f, .62f, .85f),
         new(.62f, 1f, .38f), // Courier: one accent per page, or page 7 threw IndexOutOfRange every frame
+        new(1f, .3f, .45f),  // Roles
     };
     private static readonly Dictionary<string, string> GroupNames = new()
     {
@@ -48,6 +49,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
         ["Tech"] = "TECH", ["Survival"] = "SURVIVAL", ["Gear"] = "GEAR", ["Support"] = "SUPPORT", ["Weapons"] = "WEAPONS", ["Status"] = "STATUS EFFECTS", ["Grenades"] = "GRENADES",
         ["Contracts"] = "EARNED FROM SPECIAL CONTRACTS", ["Instincts"] = "INSTINCTS · SHORT BUFFS FROM CONTRACTS",
         ["TradeOffs1"] = "TRADE-OFFS I · PICK ONE", ["TradeOffs2"] = "TRADE-OFFS II · PICK ONE", ["TradeOffs3"] = "TRADE-OFFS III · PICK ONE",
+        ["RoleFighters"] = "ROLES · FIGHTERS", ["RoleSupport"] = "ROLES · SUPPORT", ["RoleSurvivors"] = "ROLES · SURVIVORS", ["RoleSpecialists"] = "ROLES · SPECIALISTS",
     };
     private static readonly Dictionary<string, string> GroupNamesRu = new()
     {
@@ -55,6 +57,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
         ["Tech"] = "ТЕХНИКА", ["Survival"] = "ВЫЖИВАНИЕ", ["Gear"] = "СНАРЯЖЕНИЕ", ["Support"] = "ПОДДЕРЖКА", ["Weapons"] = "ОРУЖИЕ", ["Status"] = "ЭФФЕКТЫ", ["Grenades"] = "ГРАНАТЫ",
         ["Contracts"] = "НАГРАДЫ ЗА ОСОБЫЕ КОНТРАКТЫ", ["Instincts"] = "ИНСТИНКТЫ · КОРОТКИЕ БАФФЫ ЗА КОНТРАКТЫ",
         ["TradeOffs1"] = "КОМПРОМИССЫ I · ОДИН НА ВЫБОР", ["TradeOffs2"] = "КОМПРОМИССЫ II · ОДИН НА ВЫБОР", ["TradeOffs3"] = "КОМПРОМИССЫ III · ОДИН НА ВЫБОР",
+        ["RoleFighters"] = "РОЛИ · БОЙЦЫ", ["RoleSupport"] = "РОЛИ · ПОДДЕРЖКА", ["RoleSurvivors"] = "РОЛИ · ВЫЖИВАНИЕ", ["RoleSpecialists"] = "РОЛИ · СПЕЦИАЛИСТЫ",
     };
 
     // Russian plural: 1 очко, 2 очка, 5 очков.
@@ -229,7 +232,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
             if (node.Page != page) continue;
             int level = loadout.Level(node.Id);
             var block = SkillRules.CanBuy(loadout, node.Id);
-            bool locked = block is BuyBlock.MissingPrerequisite or BuyBlock.GateNotMet or BuyBlock.NeedLowerTier or BuyBlock.TierTaken,
+            bool locked = block is BuyBlock.MissingPrerequisite or BuyBlock.GateNotMet or BuyBlock.NeedLowerTier or BuyBlock.TierTaken or BuyBlock.RoleTaken,
                 maxed = level >= node.MaxLevel, affordable = block == BuyBlock.None;
             bool hover = _view.HoveredNode == node.Id;
             string value = node.Id == C.BeamColour && level > 0 ? SkillEffects.BeamColourNames[SkillEffects.BeamColourIndex(local)].ToUpperInvariant()
@@ -239,6 +242,9 @@ internal sealed class SkillTreeScreen : MonoBehaviour
             // A trade-off still behind its page gate shows how far along the page is.
             if (node.Tier > 0 && level == 0 && block == BuyBlock.GateNotMet)
                 value = $"{SkillRules.PageSpent(loadout, node.Page)}/{TradeOffRules.Gate(node.Page, node.Tier)}";
+            // A role waiting on a run level shows the level it needs.
+            if (node.Role && block == BuyBlock.NeedMapLevel)
+                value = $"[{level}/{node.MaxLevel}] {L("LV", "УР.")} {RoleRules.MapLevelFor(level + 1)}";
             var look = new HudTreeLook { Name = SkillText.Name(node), Value = value, Linked = level > 0 };
             if (maxed) { look.Edge = accent; look.Fill = accent * new Color(.38f, .38f, .38f, .95f); look.Text = Color.white; look.ValueColour = HudStyle.Title; }
             else if (level > 0) { look.Edge = accent; look.Fill = accent * new Color(.2f, .2f, .2f, .95f); look.Text = Color.white; look.ValueColour = Color.white; }
@@ -256,7 +262,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
         _view.SetButtons(new[]
             {
                 armed ? L("CLICK AGAIN TO REFUND", "НАЖМИТЕ ЕЩЁ РАЗ ДЛЯ СБРОСА") : fee > 0 ? $"{L("REFUND ALL", "СБРОСИТЬ ВСЁ")} (${fee}K)" : L("REFUND ALL", "СБРОСИТЬ ВСЁ"),
-                tradeArmed ? L("CLICK AGAIN TO RESET", "НАЖМИТЕ ЕЩЁ РАЗ ДЛЯ СБРОСА") : tradeFee > 0 ? $"{L("RESET TRADE-OFFS", "СБРОСИТЬ КОМПРОМИССЫ")} (${tradeFee}K)" : L("RESET TRADE-OFFS", "СБРОСИТЬ КОМПРОМИССЫ"),
+                tradeArmed ? L("CLICK AGAIN TO RESET", "НАЖМИТЕ ЕЩЁ РАЗ ДЛЯ СБРОСА") : tradeFee > 0 ? $"{L("RESET TRADE-OFFS & ROLE", "СБРОСИТЬ КОМПРОМИССЫ И РОЛЬ")} (${tradeFee}K)" : L("RESET TRADE-OFFS & ROLE", "СБРОСИТЬ КОМПРОМИССЫ И РОЛЬ"),
                 L("CLOSE  [K]", "ЗАКРЫТЬ  [K]"),
             },
             new[] { armed ? HudStyle.Bad : HudStyle.Caution, tradeArmed ? HudStyle.Bad : HudStyle.Caution, new Color(.8f, .8f, .8f) });
@@ -277,6 +283,7 @@ internal sealed class SkillTreeScreen : MonoBehaviour
         text.Append(SkillText.Describe(node.Id)).Append('\n');
         if (node.QuestOnly) text.Append(L("<color=#BBBBBB>Not for points: each finished special contract gives one level",
             "<color=#BBBBBB>Не за очки: каждый выполненный особый контракт даёт один уровень"));
+        else if (node.Role) AppendRoleNeeds(text, loadout, node, level);
         else if (node.Tier > 0 && SkillText.Russian)
             text.Append("<color=#BBBBBB>Компромисс, уровень ").Append(node.Tier).Append(": ").Append(node.Cost).Append(' ').Append(Points(node.Cost))
                 .Append(", один выбор на уровень. Нужно ").Append(TradeOffRules.Gate(node.Page, node.Tier)).Append(" очков в навыках страницы")
@@ -306,14 +313,64 @@ internal sealed class SkillTreeScreen : MonoBehaviour
             BuyBlock.MissingPrerequisite => L("<color=#FF7373>Locked: learn the perk before it first</color>", "<color=#FF7373>Закрыто: сначала изучите предыдущий навык</color>"),
             BuyBlock.NotEnoughPoints => L("<color=#FF7373>Not enough points</color>", "<color=#FF7373>Не хватает очков</color>"),
             BuyBlock.QuestOnly => L("<color=#FF9ED8>Finish a special CONTRACT quest to earn a level</color>", "<color=#FF9ED8>Выполните особый КОНТРАКТ, чтобы получить уровень</color>"),
+            BuyBlock.GateNotMet when node.Role => L("<color=#FF7373>Locked: not enough points on the pages this role builds on</color>",
+                "<color=#FF7373>Закрыто: мало очков на страницах, на которых строится роль</color>"),
             BuyBlock.GateNotMet => L($"<color=#FF7373>Locked: {SkillRules.PageSpent(loadout, node.Page)}/{TradeOffRules.Gate(node.Page, node.Tier)} points in this page</color>",
                 $"<color=#FF7373>Закрыто: {SkillRules.PageSpent(loadout, node.Page)}/{TradeOffRules.Gate(node.Page, node.Tier)} очков на этой странице</color>"),
             BuyBlock.NeedLowerTier => L("<color=#FF7373>Locked: pick a trade-off from the tier below first</color>", "<color=#FF7373>Закрыто: сначала выберите компромисс уровнем ниже</color>"),
+            BuyBlock.RoleTaken => L("<color=#FFCC4D>You already hold a role: roles don't mix. RESET TRADE-OFFS & ROLE to swap</color>",
+                "<color=#FFCC4D>Роль уже выбрана, роли не сочетаются. СБРОСИТЬ КОМПРОМИССЫ И РОЛЬ, чтобы поменять</color>"),
+            BuyBlock.NeedMapLevel => L($"<color=#FF7373>Locked: level {level + 1} opens after {RoleRules.MapLevelFor(level + 1)} levels completed (now {Mathf.Max(0, loadout.RunLevel)})</color>",
+                $"<color=#FF7373>Закрыто: уровень {level + 1} откроется после {RoleRules.MapLevelFor(level + 1)} пройденных уровней (сейчас {Mathf.Max(0, loadout.RunLevel)})</color>"),
             BuyBlock.TierTaken => L("<color=#FFCC4D>You hold another trade-off on this tier: RESET TRADE-OFFS to swap</color>",
                 "<color=#FFCC4D>На этом уровне уже выбран другой компромисс: СБРОСИТЬ КОМПРОМИССЫ, чтобы поменять</color>"),
             _ => "",
         };
         return text.Append(state).ToString();
+    }
+
+    // "Role: 6 points a level, one role only. Needs 25/25 Combat; next level after 20 levels completed."
+    private static void AppendRoleNeeds(StringBuilder text, SkillLoadout loadout, SkillNode node, int level)
+    {
+        var role = RoleRules.Find(node.Id);
+        text.Append(L("<color=#BBBBBB>Role: ", "<color=#BBBBBB>Роль: ")).Append(node.Cost).Append(' ').Append(Points(node.Cost))
+            .Append(L(" per level, one role per player. Needs ", " за уровень, одна роль на игрока. Нужно "));
+        if (role != null)
+            for (int i = 0; i < role.Needs.Length; i++)
+            {
+                var (page, points) = role.Needs[i];
+                int spent = SkillRules.PageSpent(loadout, page);
+                if (i > 0) text.Append(", ");
+                text.Append(spent >= points ? "<color=#80FF80>" : "<color=#FF7373>").Append(System.Math.Min(spent, points)).Append('/').Append(points)
+                    .Append(' ').Append(SkillText.PageName(page)).Append("</color><color=#BBBBBB>");
+            }
+        if (level < node.MaxLevel)
+            text.Append(L("; level ", "; уровень ")).Append(level + 1).Append(L(" after ", " после ")).Append(RoleRules.MapLevelFor(level + 1))
+                .Append(L(" levels completed", " пройденных уровней"));
+        if (role == null) return;
+        // The numbers of the level held and of the next one, then the team make-up.
+        string mine = SkillRules.HeldRole(loadout);
+        int holders = Roles.HoldersOf(node.Id) + (mine == node.Id ? 0 : 1);
+        float scale = RoleRules.UpScale(holders);
+        text.Append("</color>\n");
+        if (level > 0) text.Append("<color=#80FF80>").Append(L("Now", "Сейчас")).Append($" ({level}): ").Append(SkillText.RoleUpsides(role, level, scale)).Append("</color>   ");
+        if (level < node.MaxLevel) text.Append("<color=#FFD966>").Append(L("Level", "Уровень")).Append($" {level + 1}: ").Append(SkillText.RoleUpsides(role, level + 1, scale)).Append("</color>   ");
+        text.Append("<color=#FF8C8C>").Append(L("Always: ", "Всегда: ")).Append(SkillText.RoleDownsides(role)).Append("</color>");
+        if (node.Id == C.Beastmaster)
+        {
+            int bite = System.Math.Max(level, Courier.CourierRules.BiteRoleLevel);
+            text.Append("\n<color=").Append(level >= Courier.CourierRules.BiteRoleLevel ? "#80FF80>" : "#BBBBBB>")
+                .Append(L($"Attack (level {Courier.CourierRules.BiteRoleLevel}+, [{ModConfig.CourierAttackKey.Value}] or the courier menu): the courier goes for the monster you aim at, {Courier.CourierRules.BiteDamage(bite)} damage a bite",
+                    $"Атака (с {Courier.CourierRules.BiteRoleLevel} уровня, [{ModConfig.CourierAttackKey.Value}] или меню курьера): курьер бросается на монстра под прицелом, {Courier.CourierRules.BiteDamage(bite)} урона за укус"))
+                .Append(level < 5 ? L("; level 5: 35 and a short stun", "; на 5 уровне 35 и короткое оглушение") : L(" and a short stun", " и короткое оглушение")).Append("</color>");
+        }
+        if (role.Aura.Length > 0)
+            text.Append("\n<color=#80E6FF>").Append(L("Aura at level ", "Аура на уровне ")).Append(System.Math.Max(1, level)).Append(": ")
+                .Append(SkillText.RoleAura(role, System.Math.Max(1, level) / (float)RoleRules.MaxLevel)).Append("</color>");
+        var (dealt, taken) = RoleRules.TeamBonus(Roles.DistinctRoles);
+        text.Append("\n<color=#BBBBBB>").Append(L($"Team: {Roles.DistinctRoles} different role(s) in the game, role holders deal {SkillText.FxLine(Fx.DamageDealt, dealt, 0f)}, take {SkillText.FxLine(Fx.DamageTaken, taken, 0f)} (+3% / -3% per extra role, up to 4)",
+            $"Команда: ролей в игре — {Roles.DistinctRoles}; у всех с ролью {SkillText.FxLine(Fx.DamageDealt, dealt, 0f)} и {SkillText.FxLine(Fx.DamageTaken, taken, 0f)} (по 3% за каждую следующую роль, до 4)"));
+        if (holders > 1) text.Append(L(". Another player holds this role: upsides 30% weaker for both", ". Эту роль уже взял другой игрок: плюсы у обоих на 30% слабее"));
     }
 
     // In the shop or truck with points to spend: say once per visit how to open the tree.

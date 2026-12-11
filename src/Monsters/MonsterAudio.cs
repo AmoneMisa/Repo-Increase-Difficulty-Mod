@@ -6,7 +6,8 @@ namespace IncreaseHardMod.Monsters;
 
 /// <summary>
 /// Monster cues through the native Sound path (mixer, distance, occlusion).
-/// Warnings and animal voices are procedural (see MonsterSynth.cs); the witch laugh, the gorgon's hoofsteps and bellow, the fairy's wings and the twins' laugh and footsteps use user-supplied embedded recordings.
+/// Magic and swings are procedural (see MonsterSynth.cs); voices, bites, blows, rustles, metal and bells are rebuilt from CC0
+/// recordings mixed with that synthesis (tools/build_monster_audio.py, falling back to the procedural cue); the witch laugh, the gorgon's hoofsteps and bellow, the fairy's wings and the twins' laugh and footsteps use user-supplied embedded recordings.
 /// </summary>
 internal static partial class MonsterAudio
 {
@@ -29,14 +30,46 @@ internal static partial class MonsterAudio
                     // Hoofsteps: four steps cut from a user-supplied recording of a large animal; the game picks one at random.
                     Sounds = cue is Cue.Hoof or Cue.HoofRun ? HoofClips("monster_gorgon_hoof", 4) :
                              cue == Cue.Gait ? HoofClips("monster_gorgon_gait", 2) :
-                             cue == Cue.TwinsStep ? HoofClips("monster_twins_step", 5) : new[] { Make(cue) }, Volume = .5f, VolumeRandom = .05f, Pitch = 1f, PitchRandom = .06f,
-                    SpatialBlend = 1f, Doppler = 0f, Type = AudioManager.AudioType.Default,
+                             cue == Cue.TwinsStep ? HoofClips("monster_twins_step", 5) : Recorded(cue) ?? new[] { Make(cue) }, Volume = .5f, VolumeRandom = .05f, Pitch = 1f, PitchRandom = .06f,
+                    SpatialBlend = 1f, Doppler = 0f,
                 };
+            sound.Type = TypeOf(cue);
             sound.Volume = (cue == Cue.WitchLaugh ? .32f : .5f) * volume;
             sound.Pitch = pitch;
             sound.Play(position);
         }
         catch (Exception e) { Plugin.Log.LogWarning($"[Monsters] Sound {cue} failed: {e.Message}"); }
+    }
+
+    /// <summary>
+    /// The native audio type, which picks the game's source preset (falloff curve, mixer group) as for its own enemies:
+    /// attacks carry like native attacks, steps and small movement noises fall off fast, voices stay Default.
+    /// </summary>
+    internal static AudioManager.AudioType TypeOf(Cue cue) => cue switch
+    {
+        Cue.Bite or Cue.Chomp or Cue.Spit or Cue.Squeeze or Cue.Thud or Cue.Stomp or Cue.Fireball or Cue.Petrify or
+            Cue.Swing or Cue.SwingWide or Cue.Slash or Cue.Zap or Cue.Charge or Cue.BladeDraw => AudioManager.AudioType.Attack,
+        Cue.Step or Cue.Hoof or Cue.Gait or Cue.TwinsStep or Cue.Rustle or Cue.Slither or Cue.Flap or Cue.Sparkle or
+            Cue.Hum or Cue.FairyFlight => AudioManager.AudioType.HighFalloff,
+        _ => AudioManager.AudioType.Default,
+    };
+
+    /// <summary>
+    /// The cue rebuilt from CC0 recordings (tools/build_monster_audio.py): monster_cue_<cue>, or its variants
+    /// monster_cue_<cue>1..n for voices, of which the game picks one at random. Null to synthesise it.
+    /// </summary>
+    private static AudioClip[] Recorded(Cue cue)
+    {
+        string key = "monster_cue_" + cue.ToString().ToLowerInvariant();
+        try { return new[] { Visuals.ItemAudio.Load(key) }; }
+        catch (System.IO.FileNotFoundException) { }
+        var clips = new List<AudioClip>();
+        for (int i = 1; i <= 8; i++)
+        {
+            try { clips.Add(Visuals.ItemAudio.Load(key + i)); }
+            catch (System.IO.FileNotFoundException) { break; }
+        }
+        return clips.Count > 0 ? clips.ToArray() : null;
     }
 
     private static AudioClip[] HoofClips(string key, int count)

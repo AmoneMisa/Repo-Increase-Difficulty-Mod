@@ -34,6 +34,20 @@ public enum Fx : byte
     LootBreakLoss,      // value lost when loot you hold breaks
     HoldingLootSpeed,   // movement while holding loot
     StunnedTargetDamage, OtherTargetDamage, // Executioner
+    // Roles (RoleRules); appended so the values above stay.
+    MaxHealth,          // max HP (from the next level)
+    LightGunDamage,     // handgun, revolver, handheld laser, crossbow
+    ShotgunDamage,
+    StaminaRecharge,    // added share of stamina recharge (adds)
+    LootValue,          // value added to loot when you first pick it up (adds: .2 = +20%)
+    LootStrengthLevels, // strength levels added while you hold loot (adds)
+    BatteryOrbs,        // drain of orbs
+    CritChance,         // added chance that a melee hit lands twice as hard (adds: .25 = 25%)
+    FreeShotChance,     // added chance that a handheld gun shot costs no charge (adds)
+    FreeCartShotChance, // added chance that a cart cannon / cart laser shot costs no charge (adds)
+    DodgeChance,        // chance to take no damage from a hit (adds)
+    BlockChance,        // chance to take half the damage of a hit (adds)
+    CourierHealth, CourierSpeed, CourierLoad, // your courier pet
 }
 
 /// <summary>One trade-off skill: an upside and a downside, both as effects, plus the words for the tree screen.</summary>

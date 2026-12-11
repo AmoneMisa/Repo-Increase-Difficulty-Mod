@@ -148,7 +148,7 @@ internal static class CombatDamageUpgrades
                 Skills.BuffPerks.DamageFactorFor(wielder, true, false, false)); // Battle Trance
             // Critical Strike: the final hit, after every other factor, sometimes lands twice as hard.
             __instance.enemyDamage = Skills.PerkRules.Crit(__instance.enemyDamage,
-                Skills.SkillEffects.Level(wielder, Skills.SkillCatalog.CriticalStrike), UnityEngine.Random.value);
+                Skills.SkillEffects.Level(wielder, Skills.SkillCatalog.CriticalStrike), Skills.TradeOffs.Sum(wielder, Skills.Fx.CritChance), UnityEngine.Random.value);
             Skills.BuffPerks.NoteHit(wielder, _enemy, true, false, false);
             __state.Wielder = wielder;
             __state.Dealt = __instance.enemyDamage;

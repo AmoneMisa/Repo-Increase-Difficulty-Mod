@@ -15,7 +15,7 @@ namespace IncreaseHardMod.Courier;
 internal sealed class CourierManager : MonoBehaviour
 {
     internal const byte StateCode = 163, RequestCode = 162;
-    internal enum Op : byte { Pet = 1, Charge = 2, Fetch = 3, Ally = 4, Cart = 5, Dash = 6, Fly = 7, Follow = 8, Look = 9, Stash = 10, Unstash = 11, Coin = 12, Store = 13, HeadTrail = 14, HeadFetch = 15 }
+    internal enum Op : byte { Pet = 1, Charge = 2, Fetch = 3, Ally = 4, Cart = 5, Dash = 6, Fly = 7, Follow = 8, Look = 9, Stash = 10, Unstash = 11, Coin = 12, Store = 13, HeadTrail = 14, HeadFetch = 15, Attack = 16 }
 
     internal static CourierManager Instance;
 
@@ -229,6 +229,14 @@ internal sealed class CourierManager : MonoBehaviour
             Op.HeadFetch => FindHead(sim, carry: true),
             _ => null,
         };
+        if (op == Op.Attack)
+        {
+            if (sim.Attacking) { sim.Cancel(); Notify(sender, CourierNotice.Started, "recall"); return; } // pressed again: call it back
+            var aimed = a >= 0 ? SemiFunc.EnemyGetFromIndex(a) : null;
+            var why = SemiFunc.RunIsLevel() ? sim.TryAttack(aimed != null ? aimed.EnemyParent : null) : CourierReason.LevelsOnly;
+            Notify(sender, why.HasValue ? CourierNotice.Refused : CourierNotice.Started, why.HasValue ? ((byte)why.Value).ToString() : ((byte)op).ToString());
+            return;
+        }
         if (op == Op.Follow) sim.Cancel();
         if (result.HasValue) Notify(sender, CourierNotice.Refused, ((byte)result.Value).ToString());
         else if (op == Op.Stash) Notify(sender, CourierNotice.Stashed, "+");
@@ -387,7 +395,9 @@ internal sealed class CourierManager : MonoBehaviour
                 Instance?.CallOwn(CourierMood.Sad);
                 break;
             case CourierNotice.Started:
-                HudNotify.Toast(L($"{pet}: ON IT!", $"{pet}: УЖЕ БЕГУ!"), HudStyle.Info, 2f, "courier");
+                HudNotify.Toast(arg == "recall" ? L($"{pet}: COMING BACK", $"{pet}: ВОЗВРАЩАЮСЬ")
+                    : arg == ((byte)Op.Attack).ToString() ? L($"{pet}: ATTACK!", $"{pet}: В АТАКУ!") : L($"{pet}: ON IT!", $"{pet}: УЖЕ БЕГУ!"),
+                    HudStyle.Info, 2f, "courier");
                 Instance?.CallOwn(CourierMood.Surprised);
                 break;
             case CourierNotice.Done:
@@ -449,6 +459,8 @@ internal sealed class CourierManager : MonoBehaviour
         CourierReason.ChargeTimedOut => L("I BROUGHT IT BACK WITHOUT A FULL CHARGE", "ВЕРНУЛ ПРЕДМЕТ БЕЗ ПОЛНОЙ ЗАРЯДКИ"),
         CourierReason.NoHead => L("NO REACHABLE DEATH HEAD", "НЕТ ДОСТУПНОЙ ГОЛОВЫ"),
         CourierReason.HeadTooFar => L("THE HEAD IS MORE THAN THREE ROOMS AWAY", "ДО ГОЛОВЫ БОЛЬШЕ ТРЁХ КОМНАТ"),
+        CourierReason.NeedRole => L("NEEDS THE BEASTMASTER ROLE AT LEVEL 4", "НУЖНА РОЛЬ УКРОТИТЕЛЯ 4 УРОВНЯ"),
+        CourierReason.NoMonster => L("NO MONSTER NEARBY", "РЯДОМ НЕТ МОНСТРОВ"),
         _ => L("CAN'T DO THAT", "НЕ МОГУ"),
     };
 

@@ -20,14 +20,14 @@ internal static class TradeOffs
     {
         if (!SkillEffects.On || player == null || string.IsNullOrEmpty(player.steamID)) return 1f;
         string steam = player.steamID;
-        return TradeOffRules.Factor(id => SkillStore.Level(steam, id) > 0, fx);
+        return TradeOffRules.Factor(id => SkillStore.Level(steam, id) > 0, fx) * Roles.Factor(steam, fx) * Roles.AuraFactor(player, fx);
     }
 
     internal static float Sum(PlayerAvatar player, Fx fx)
     {
         if (!SkillEffects.On || player == null || string.IsNullOrEmpty(player.steamID)) return 0f;
         string steam = player.steamID;
-        return TradeOffRules.Sum(id => SkillStore.Level(steam, id) > 0, fx);
+        return TradeOffRules.Sum(id => SkillStore.Level(steam, id) > 0, fx) + Roles.Sum(steam, fx);
     }
 
     /// <summary>Damage this player deals of one kind; with a target, Executioner's bonus or penalty too.</summary>

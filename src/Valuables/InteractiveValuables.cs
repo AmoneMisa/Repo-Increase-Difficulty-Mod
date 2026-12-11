@@ -41,6 +41,9 @@ internal static class InteractiveValuables
                 CollectionSpawnPools.Ensure(LootMap.Fable);
                 foreach (var entry in FableLoot.Entries) Make(donor, entry, true);
             }
+            // Card packs, one per set: network prefabs only (no spawn pool); the host places them (CardPacks). Always
+            // registered so every client has the same prefabs; the host's CardCollection switch decides spawning.
+            foreach (var set in Cards.CardRules.Sets) Make(donor, Cards.CardPackArt.Entry(set));
             }
             catch (Exception e) { Plugin.Log.LogError("[Valuables] Interactive valuable initialization stopped: " + e); }
         }
@@ -202,6 +205,7 @@ internal static class InteractiveValuables
                 if(CollectionLights.Applies(key))go.AddComponent<CollectionLights>();
                 if(FableLights.Applies(key))go.AddComponent<FableLights>();
                 if(key=="maneki_neko")go.AddComponent<ManekiMotion>();
+                if(Cards.CardPackArt.Is(key))go.AddComponent<Cards.CardPackLoot>().Set=(int)Cards.CardPackArt.SetOf(key);
             }
             go.AddComponent<ValuableFoley>();
             if (RitualRewardRules.IsReward(key)) go.AddComponent<RitualRewardMotion>();

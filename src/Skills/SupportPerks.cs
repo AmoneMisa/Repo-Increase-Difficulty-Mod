@@ -169,7 +169,7 @@ internal static class CrouchSpeedPerk
 {
     private static PlayerController _controller;
     private static PhysGrabber _grabber;
-    private static float _walk = 1f, _sprint = 1f, _crouch = 1f, _grip = 1f;
+    private static float _walk = 1f, _sprint = 1f, _crouch = 1f, _grip = 1f, _lootGrip;
 
     internal static void Tick()
     {
@@ -193,9 +193,12 @@ internal static class CrouchSpeedPerk
         if (!Mathf.Approximately(crouch, _crouch)) { float k = crouch / _crouch; pc.playerOriginalCrouchSpeed *= k; pc.CrouchSpeed *= k; _crouch = crouch; }
 
         // Overclock: a weaker grip (the strength upgrade keeps adding to grabStrength on top).
-        if (grabber != _grabber) { _grabber = grabber; _grip = 1f; }
+        if (grabber != _grabber) { _grabber = grabber; _grip = 1f; _lootGrip = 0f; }
         if (grabber != null)
         {
+            // Connoisseur: while holding loot, lift as if with more Strength levels (each = +0.2 grab strength).
+            float lootGrip = loot ? .2f * TradeOffs.Sum(local, Fx.LootStrengthLevels) : 0f;
+            if (!Mathf.Approximately(lootGrip, _lootGrip)) { grabber.grabStrength += lootGrip - _lootGrip; _lootGrip = lootGrip; }
             float grip = TradeOffs.Factor(local, Fx.GrabStrength);
             if (!Mathf.Approximately(grip, _grip)) { grabber.grabStrength *= grip / _grip; _grip = grip; }
         }

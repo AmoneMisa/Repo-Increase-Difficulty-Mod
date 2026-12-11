@@ -30,7 +30,7 @@ foreach (var (id, page, cost) in new[] { (C.Grounding, SkillPage.Survival, 1), (
 Check(System.Array.IndexOf(C.Find(C.DodgeRoll).Requires, C.Evasion) >= 0, "Dodge Roll requires Evasion");
 Check(C.PageCost(SkillPage.Recon) == 49 && C.PageCost(SkillPage.Combat) == 141 && C.PageCost(SkillPage.Survival) == 86 &&
       C.PageCost(SkillPage.Utility) == 70 && C.PageCost(SkillPage.Arsenal) == 69, "Each page adds one trade-off per tier (1+2+3 points)");
-Check(C.TotalCost() == 464, "Whole tree includes the firing-rate and Wide View perks (Stone Resilience retired)");
+Check(C.TotalCost() == 464 + 40, "Whole tree includes the firing-rate and Wide View perks (Stone Resilience retired) and one role");
 Check(C.Find(C.WideView) is { Page: SkillPage.Recon, Branch: "Vision", Cost: 1, MaxLevel: 3, Root: true, Tier: 0, QuestOnly: false } &&
       C.Find(C.WideView).Requires.Length == 0 && C.Find(C.WideView).NameRu.Length > 0, "Wide View is a 3-rank root perk on the first page");
 Check(PerkRules.FovBonus(0) == 0f && PerkRules.FovBonus(1) == 5f && PerkRules.FovBonus(3) == 15f && PerkRules.FovBonus(99) == 15f &&
@@ -400,4 +400,59 @@ Check(PerkRules.Crit(50, 5, .29) == 100 && PerkRules.Crit(50, 5, .31) == 50 && P
 Check(C.Find(C.SmokeGrenade) is { Cost: 1, MaxLevel: 3 } && C.Find(C.CryoGrenade) is { Cost: 1, MaxLevel: 3 } &&
       C.Find(C.GlueGrenade) is { Cost: 1, MaxLevel: 3 } && C.Find(C.SickleThrow) is { Cost: 1, MaxLevel: 3 } &&
       C.Find(C.SmokeGrenade).Requires.SequenceEqual(new[] { C.GrenadeDamage }), "New grenade and sickle perks: 1 point, 3 ranks");
+// ---- roles
+var roleIds = new[] { C.Healer, C.Samurai, C.Tank, C.Gunslinger, C.Druid, C.Bombardier, C.Shadow, C.Squire, C.Psycho, C.DroneMaster, C.Connoisseur,
+    C.Tracker, C.Beastmaster, C.Alchemist, C.Engineer, C.FortuneHunter };
+Check(roleIds.All(id => C.Find(id) is { Role: true, Page: SkillPage.Roles, MaxLevel: 5, Cost: 8 } && RoleRules.Find(id) != null), "Sixteen roles: five levels at 8 points");
+Check(RoleRules.All.Count() == roleIds.Length, "Every role has a node");
+Check(C.PageCost(SkillPage.Roles) == 40, "The Roles page costs one role");
+Check(roleIds.All(id => RoleRules.Find(id).Needs.All(n => n.Points <= C.NormalPageCost(n.Page))), "Every role's page requirement can be met");
+Check(roleIds.All(id => RoleRules.Find(id).Down.Length > 0 && (RoleRules.Find(id).Up.Length > 0 || RoleRules.Find(id).Aura.Length > 0)), "Every role has an upside and a downside");
+Check(RoleRules.MapLevelFor(1) == 20 && RoleRules.MapLevelFor(2) == 25 && RoleRules.MapLevelFor(5) == 40, "Role levels need 20, 25 ... 40 levels completed");
+
+SkillLoadout Rich(int run)
+{
+    var l = new SkillLoadout { Earned = 2000, RunLevel = run };
+    foreach (var node in C.All)
+        if (node.Tier == 0 && !node.QuestOnly && !node.Role) l.Bought[node.Id] = node.MaxLevel;
+    return l;
+}
+var lo = Rich(19);
+Check(SkillRules.CanBuy(lo, C.Samurai) == BuyBlock.NeedMapLevel, "A role needs run level 20");
+lo.RunLevel = 20;
+Check(SkillRules.Buy(lo, C.Samurai) == BuyBlock.None && SkillRules.CanBuy(lo, C.Samurai) == BuyBlock.NeedMapLevel, "Level 1 at 20 levels, level 2 waits for 25");
+lo.RunLevel = 40;
+Check(SkillRules.Buy(lo, C.Samurai, 4) == BuyBlock.None && lo.Level(C.Samurai) == 5 && SkillRules.CanBuy(lo, C.Samurai) == BuyBlock.Maxed, "Five levels by run level 40");
+Check(SkillRules.CanBuy(lo, C.Tank) == BuyBlock.RoleTaken && SkillRules.HeldRole(lo) == C.Samurai, "Roles don't mix");
+Check(SkillRules.RespecTradeOffs(lo) == 40 && SkillRules.HeldRole(lo) == null && SkillRules.CanBuy(lo, C.Tank) == BuyBlock.None, "Resetting trade-offs and role refunds the role");
+var poor = new SkillLoadout { Earned = 500, RunLevel = 40 };
+Check(SkillRules.CanBuy(poor, C.Samurai) == BuyBlock.GateNotMet && SkillRules.MissingRolePoints(poor, C.Samurai)?.Page == SkillPage.Combat, "A role needs points in its pages");
+var twoRoles = Rich(40); twoRoles.Bought[C.Samurai] = 2; twoRoles.Bought[C.Tank] = 1;
+SkillRules.Sanitize(twoRoles);
+Check(twoRoles.Bought.Keys.Count(k => C.Find(k).Role) == 1, "A save with two roles keeps one");
+var unbacked = new SkillLoadout { Earned = 500 }; unbacked.Bought[C.Samurai] = 1;
+SkillRules.Sanitize(unbacked);
+Check(!unbacked.Bought.ContainsKey(C.Samurai), "A role whose page points are gone is dropped");
+
+var samurai = RoleRules.Find(C.Samurai);
+Check(Math.Abs(RoleRules.Factor(samurai, 5, Fx.MeleeDamage) - 1.8f) < 1e-4 && Math.Abs(RoleRules.Factor(samurai, 1, Fx.MeleeDamage) - 1.16f) < 1e-4, "Upside grows by a fifth a level");
+Check(Math.Abs(RoleRules.Factor(samurai, 1, Fx.GunDamage) - .5f) < 1e-4 && RoleRules.Factor(samurai, 0, Fx.GunDamage) == 1f, "Downside is full from level 1");
+Check(Math.Abs(RoleRules.Sum(samurai, 5, Fx.MeleeStunSeconds) - 1.5f) < 1e-4 && RoleRules.Factor(samurai, 5, Fx.Noise) == 1f, "Additive upsides and untouched effects");
+Check(RoleRules.AuraShare(new int[0]) == 0f && Math.Abs(RoleRules.AuraShare(new[] { 5 }) - 1f) < 1e-4, "One level-5 Squire: full aura");
+Check(Math.Abs(RoleRules.AuraShare(new[] { 5, 5, 5 }) - 1.4f) < 1e-4, "Three Squires: 140%, not 300%");
+Check(Math.Abs(RoleRules.AuraShare(new[] { 1, 5 }) - (1f + .2f * .2f)) < 1e-4, "The strongest Squire counts in full, others 20% of theirs");
+var squire = RoleRules.Find(C.Squire);
+Check(Math.Abs(RoleRules.AuraFactor(squire, 1f, Fx.DamageDealt) - 1.15f) < 1e-4 && Math.Abs(RoleRules.AuraFactor(squire, 1.4f, Fx.DamageTaken) - (1f - .12f * 1.4f)) < 1e-4, "Aura factors scale with the share");
+Check(RoleRules.MaxHealthExtra(20, 1.5f) == 80 && RoleRules.MaxHealthExtra(0, .6f) == -40 && RoleRules.MaxHealthExtra(40, 1f) == 40 && RoleRules.MaxHealthExtra(0, .01f) == -90, "Max HP: (100 + extra) x factor, at least 10");
+
+Check(RoleRules.UpScale(1) == 1f && RoleRules.UpScale(2) == .7f, "A role two players share is 30% weaker");
+Check(Math.Abs(RoleRules.Factor(samurai, 5, Fx.MeleeDamage, .7f) - 1.56f) < 1e-4 && Math.Abs(RoleRules.Factor(samurai, 5, Fx.GunDamage, .7f) - .5f) < 1e-4, "Sharing weakens upsides, not downsides");
+Check(RoleRules.TeamBonus(1) == (1f, 1f) && Math.Abs(RoleRules.TeamBonus(3).Dealt - 1.06f) < 1e-4 && Math.Abs(RoleRules.TeamBonus(9).Taken - .88f) < 1e-4, "Different roles: +3% / -3% each, up to 4");
+Check(RoleRules.Avoid(40, .15f, .2f, .1) == 0 && RoleRules.Avoid(40, .15f, .2f, .3) == 20 && RoleRules.Avoid(40, .15f, .2f, .5) == 40 && RoleRules.Avoid(1, 0f, 1f, .5) == 1, "Dodge, then block, then a full hit");
+var alchemist = RoleRules.Find(C.Alchemist);
+Check(Math.Abs(RoleRules.Sum(alchemist, 1, Fx.StatusCapSeconds) - 8.8f) < 1e-4 && Math.Abs(RoleRules.Sum(alchemist, 5, Fx.StatusCapSeconds) - 12f) < 1e-4, "The raised status cap grows from 8 s to 12 s");
+Check(Math.Abs(RoleRules.Sum(RoleRules.Find(C.Gunslinger), 2, Fx.FreeShotChance) - .1f) < 1e-4 && Math.Abs(RoleRules.Sum(RoleRules.Find(C.Shadow), 5, Fx.DodgeChance) - .15f) < 1e-4, "Chances per level");
+Check(RoleRules.Find(C.Healer).Aura.Length > 0 && RoleRules.Find(C.Druid).Aura.Length > 0 && RoleRules.Find(C.Tracker).Aura.Length > 0, "Support roles carry auras for the team");
+Check(Math.Abs(RoleRules.Factor(RoleRules.Find(C.Beastmaster), 5, Fx.CourierHealth) - 2f) < 1e-4, "Beastmaster doubles courier health");
+
 Console.WriteLine($"All {checks} skill tree checks passed.");

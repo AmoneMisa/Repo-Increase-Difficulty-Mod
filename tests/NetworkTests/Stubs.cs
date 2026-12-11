@@ -100,3 +100,10 @@ namespace IncreaseHardMod.Events {
  public static class WanderingMerchant {public const byte EventCode=147;public static int Received;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
  public static class TwinLeverSafe {public const byte EventCode=148,HoldCode=149;public static int Received,Holds;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleHold(ExitGames.Client.Photon.EventData e){Holds++;}}
 }
+namespace IncreaseHardMod.Plants {
+ public static class LevelPlants {public const byte EventCode=143,RequestCode=142;public static int Received,Requests;public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleRequest(ExitGames.Client.Photon.EventData e){Requests++;}public static void Tick(){}public static void TickLocal(){}}
+}
+namespace IncreaseHardMod.Cards {
+ public static class CardPacks {public const byte EventCode=145;public static int Received;public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
+ public static class CardPerks {public const byte EventCode=144;public static void HandleEvent(ExitGames.Client.Photon.EventData e,bool fromHost){}}
+}

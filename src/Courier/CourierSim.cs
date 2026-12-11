@@ -18,7 +18,7 @@ internal enum CourierReason : byte
 {
     NotHolding = 1, BatteryFull = 2, NoStation = 3, TooHeavy = 4, NotInTruck = 5, Valuable = 6, NoTeammate = 7,
     NoCart = 8, NeedPerk = 9, Cooldown = 10, KnockedOut = 11, LevelsOnly = 12, Gone = 13, NoBattery = 14, BackpackFull = 15,
-    ItemBusy = 16, ChargeTimedOut = 17, NoHead = 18, HeadTooFar = 19,
+    ItemBusy = 16, ChargeTimedOut = 17, NoHead = 18, HeadTooFar = 19, NeedRole = 20, NoMonster = 21,
 }
 
 /// <summary>
@@ -74,7 +74,7 @@ internal sealed class CourierSim
     }
 
     internal int Level(string node) => Skills.SkillEffects.Level(Owner, node);
-    internal float MaxHp => CourierRules.Health(Level(C.CourierHealth));
+    internal float MaxHp => CourierRules.Health(Level(C.CourierHealth)) * Skills.TradeOffs.Factor(Owner, Skills.Fx.CourierHealth); // Beastmaster
     internal int Slots => CourierRules.Slots(Level(C.CourierPack));
 
     // ------------------------------------------------------------------ backpack (stashed items wait off-map, the game's own deactivation)
@@ -273,7 +273,7 @@ internal sealed class CourierSim
     {
         if (Job == CourierJob.Soul) ReleaseSoulClaim();
         if (Carrying) Drop(Owner != null ? Owner.transform.forward : Vector3.forward);
-        _item = null; _chargeFailure = null; _itemAwayFor = 0f;
+        _item = null; _chargeFailure = null; _itemAwayFor = 0f; _biteTarget = null;
         Job = CourierJob.None; _phase = Phase.Follow; _ally = null; _cart = null; _head = null;
     }
 
@@ -291,7 +291,7 @@ internal sealed class CourierSim
     }
 
     private bool TooHeavy(PhysGrabObject item) =>
-        item.rb != null && item.rb.mass > CourierRules.MaxLoad(Level(C.CourierLoad)) + .01f;
+        item.rb != null && item.rb.mass > CourierRules.MaxLoad(Level(C.CourierLoad)) * Skills.TradeOffs.Factor(Owner, Skills.Fx.CourierLoad) + .01f;
 
     private static void TakeFromHands(PhysGrabObject item)
     {
@@ -324,7 +324,7 @@ internal sealed class CourierSim
             Down = false; Hp = MaxHp; Pos = Ground(truck); _happyUntil = Time.time + 1.5f;
             return (CourierNotice.Back, null);
         }
-        var notice = OnDelivery ? Hazards() ?? Monsters() : null;
+        var notice = OnDelivery || _biteTarget != null ? Hazards() ?? Monsters() : null; // a pet in a fight can be hit back
         if (notice != null) return notice;
         if (Time.time - _lastHit > 8f) Hp = Mathf.Min(MaxHp, Hp + 2f * dt);
 
@@ -340,7 +340,7 @@ internal sealed class CourierSim
             }
         }
 
-        float speed = CourierRules.Speed(Level(C.CourierSpeed), Time.time < DashUntil, Flying);
+        float speed = CourierRules.Speed(Level(C.CourierSpeed), Time.time < DashUntil, Flying) * Skills.TradeOffs.Factor(Owner, Skills.Fx.CourierSpeed);
         var ownerPos = Owner.transform.position;
         bool ownerGone = Owner.isDisabled;
 
@@ -367,6 +367,7 @@ internal sealed class CourierSim
         {
             case Phase.Follow:
             {
+                if (Job == CourierJob.None && !ownerGone && BiteTick(speed, ownerPos, dt)) return null;
                 var goal = ownerGone ? truck : FollowSpot(ownerPos, dt);
                 float d = Flat(goal - Pos).magnitude;
                 if (d > CourierRules.FollowDistance * .6f) MoveTo(goal, speed * (d > 6f ? 1.35f : 1f), .3f);
@@ -796,6 +797,81 @@ internal sealed class CourierSim
             if (Random.value < CourierRules.NoticeChance * aggression) director.SetInvestigate(Pos + Vector3.up * .3f, 6f);
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ Beastmaster: bite
+
+    private EnemyParent _biteTarget;
+    private float _nextBite, _attackUntil;
+
+    private int BeastmasterLevel() => Owner != null ? Skills.SkillStore.Level(Owner.steamID, C.Beastmaster) : 0;
+
+    internal bool Attacking => _biteTarget != null;
+
+    /// <summary>
+    /// Host: the owner's Attack command (Beastmaster role, level 4+). Goes for <paramref name="aimed"/>, or else the
+    /// monster nearest the owner. It never picks a fight on its own, so it doesn't draw monsters by accident.
+    /// </summary>
+    internal CourierReason? TryAttack(EnemyParent aimed)
+    {
+        if (BeastmasterLevel() < CourierRules.BiteRoleLevel) return CourierReason.NeedRole;
+        if (Owner == null || Owner.isDisabled) return CourierReason.NoMonster;
+        var ownerPos = Owner.transform.position;
+        var target = aimed != null && Biteable(aimed, ownerPos) ? aimed : null;
+        if (target == null)
+        {
+            float best = CourierRules.BiteGuardRadius;
+            var director = EnemyDirector.instance;
+            if (director != null && director.enemiesSpawned != null)
+                foreach (var parent in director.enemiesSpawned)
+                {
+                    if (!Biteable(parent, ownerPos)) continue;
+                    float d = Flat(MonsterAt(parent) - ownerPos).magnitude;
+                    if (d < best) { best = d; target = parent; }
+                }
+        }
+        if (target == null) return CourierReason.NoMonster;
+        Cancel();
+        _biteTarget = target;
+        _attackUntil = Time.time + CourierRules.AttackSeconds;
+        _surprisedUntil = Time.time + .8f;
+        return null;
+    }
+
+    /// <summary>
+    /// Host, while following: chase the monster it was sent at and bite it (the game's own enemy damage, synced by
+    /// it), until the monster dies, gets too far from the owner, or the attack runs out. True while busy with it.
+    /// </summary>
+    private bool BiteTick(float speed, Vector3 ownerPos, float dt)
+    {
+        if (_biteTarget == null) return false;
+        int role = BeastmasterLevel();
+        if (role < CourierRules.BiteRoleLevel || !SemiFunc.RunIsLevel() || Time.time > _attackUntil || !Biteable(_biteTarget, ownerPos))
+        {
+            _biteTarget = null;
+            return false;
+        }
+        var at = MonsterAt(_biteTarget);
+        if (Flat(at - Pos).magnitude > CourierRules.BiteRange) { MoveTo(at, speed * 1.2f, CourierRules.BiteRange * .8f); return true; }
+        FaceTowards(at, dt);
+        if (Time.time < _nextBite) return true;
+        _nextBite = Time.time + CourierRules.BiteCooldown;
+        var enemy = _biteTarget.Enemy;
+        var health = enemy.Health;
+        if (health != null) health.Hurt(CourierRules.BiteDamage(role), Flat(at - Pos).normalized);
+        float stun = CourierRules.BiteStun(role);
+        if (stun > 0f && enemy.HasStateStunned && enemy.StateStunned != null) enemy.StateStunned.Set(stun);
+        _happyUntil = Time.time + .8f; HitUntil = Time.time + .3f; // the bite's little jolt
+        return true;
+    }
+
+    private static bool Biteable(EnemyParent parent, Vector3 ownerPos)
+    {
+        if (parent == null || !parent.Spawned || parent.Enemy == null) return false;
+        var health = parent.Enemy.Health;
+        if (health == null || health.dead || !parent.Enemy.HasHealth) return false;
+        var at = MonsterAt(parent);
+        return Flat(at - ownerPos).magnitude < CourierRules.BiteLeash && Mathf.Abs(at.y - ownerPos.y) < 2.5f;
     }
 
     // ------------------------------------------------------------------ movement

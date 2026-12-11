@@ -118,7 +118,7 @@ internal static class CursedLoot
         var eligible = new List<ValuableObject>();
         foreach (var v in all)
         {
-            if (v == null || !v.dollarValueSet) continue;
+            if (v == null || !v.dollarValueSet || Cards.CardPacks.Is(v)) continue; // a card pack keeps its exact $100
             bool soul = v.GetComponent<EnemyValuable>() != null;
             bool tiny = v.volumeType == ValuableVolume.Type.Tiny;
             if (CursedLootRules.Eligible(v.dollarValueOriginal, soul, tiny)) eligible.Add(v);

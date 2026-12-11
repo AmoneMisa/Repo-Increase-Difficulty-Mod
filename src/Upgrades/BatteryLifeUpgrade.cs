@@ -313,7 +313,10 @@ internal static class BatteryLifeUpgrade
         if (IsGun(category) && SpendsWholeBars(battery.GetComponent<ItemGun>())) return perks;
         var fx = category == Category.Drone ? Skills.Fx.BatteryDrones : IsGun(category) ? Skills.Fx.BatteryGuns :
             category == Category.Other ? Skills.Fx.BatteryItems : (Skills.Fx?)null;
-        return fx == null ? perks : perks * Skills.TradeOffs.Factor(UserOf(battery), fx.Value);
+        if (fx == null) return perks;
+        float factor = Skills.TradeOffs.Factor(UserOf(battery), fx.Value);
+        if (category == Category.Other && battery.GetComponent<ItemOrb>() != null) factor *= Skills.TradeOffs.Factor(UserOf(battery), Skills.Fx.BatteryOrbs); // Drone Master
+        return perks * factor;
     }
 
     private static float PerkDrainMultiplier(ItemBattery battery)
@@ -375,8 +378,12 @@ internal static class BatteryLifeUpgrade
     {
         if (node == null || battery == null || !ModConfig.PlayerUpgradesEnabled.Value || !SemiFunc.IsMasterClientOrSingleplayer() ||
             battery.batteryLife >= before) return false;
-        int level = Skills.SkillEffects.Level(UserOf(battery), node);
-        float chance = node == Skills.SkillCatalog.FreeCartShot ? Skills.PerkRules.CartFreeShotChance(level) : Skills.PerkRules.FreeUseChance(level);
+        var user = UserOf(battery);
+        int level = Skills.SkillEffects.Level(user, node);
+        bool cart = node == Skills.SkillCatalog.FreeCartShot;
+        float chance = cart ? Skills.PerkRules.CartFreeShotChance(level) : Skills.PerkRules.FreeUseChance(level);
+        if (node != Skills.SkillCatalog.FreeMelee) // Gunslinger, Psycho, Bombardier: shots only, never melee durability
+            chance += Skills.TradeOffs.Sum(user, cart ? Skills.Fx.FreeCartShotChance : Skills.Fx.FreeShotChance);
         if (chance <= 0f || Random.value >= chance) return false;
         battery.batteryLife = Mathf.Clamp(before, 0f, 100f);
         battery.batteryLifeInt = battery.BatteryBarsGet();

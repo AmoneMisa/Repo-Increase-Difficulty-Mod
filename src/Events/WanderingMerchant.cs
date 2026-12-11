@@ -163,6 +163,7 @@ internal static class WanderingMerchant
             if (skip != null && skip.Contains(v)) continue;
             if (truck.HasValue && (v.transform.position - truck.Value).sqrMagnitude < 100f) continue;
             if (CursedLoot.IsCursed(v)) continue; // one twist per valuable is enough
+            if (Cards.CardPacks.Is(v)) continue; // a card pack is for the team's albums, not for trade
             list.Add(v);
         }
         return list;

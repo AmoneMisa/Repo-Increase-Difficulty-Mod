@@ -176,6 +176,36 @@ only in the shop or truck (the host checks every purchase), and **Refund All** r
   thing and worse at another; you hold one per row per page. A row opens after enough points in that page's perks
   (rows II and III also need the row below), costs 1/2/3 points, and **Reset Trade-offs** ($5K) refunds only them.
   The full tree is 240 points.
+- **Roles (page 8):** the last, most expensive pick — one role per player, roles don't mix. Each has 5 levels at
+  8 points; level 1 opens after 20 levels completed in the run, each next level 5 levels later (25 / 30 / 35 / 40),
+  and the role needs points already spent on the pages it builds on. Upsides (percentages and chances) grow by a
+  fifth per level — the tooltip shows the numbers of your level and the next; downsides apply in full from level 1.
+  **Reset Trade-offs & Role** refunds the role too.
+  - **Mixed teams pay off:** every different role in the game beyond the first gives every role holder +3% damage
+    and -3% damage taken (up to +12% / -12%). A role that two players share is 30% weaker for both (Squire auras
+    stack separately: 3 Squires = 140%).
+  - **Auras** reach teammates in the same room (or within 7 m).
+
+  | Role | Needs | Level 5 upside | Downside |
+  |---|---|---|---|
+  | Samurai | 25 Combat | +80% melee, +30% tumble damage, melee stuns +1.5 s, 25% chance of a double hit | -50% gun and cart, -40% grenade damage |
+  | Gunslinger | 20 Arsenal, 10 Combat | +90% handgun, revolver, laser gun and crossbow damage, 25% chance of a free shot | -50% melee, -40% shotgun and cart damage |
+  | Psycho | 15 Arsenal, 15 Combat | +100% shotgun damage, stuns +30%, 15% free shot, 10% chance to take half a hit | +30% damage taken, -30% other guns and cart |
+  | Bombardier | 25 Arsenal | +80% cart cannon / laser / flamethrower, +40% grenades, 25% free cart shot | -40% handheld guns, 10% slower sprint, +15% damage taken |
+  | Healer | 15 Utility, 15 Survival | Field Medic x2, regeneration x2, packs heal you +50%; aura: +50% regeneration | -40% damage |
+  | Squire | 10 Combat, 10 Survival, 10 Utility | aura: +15% damage, -12% damage taken, +6% speed, -12% sprint stamina, +25% regeneration | -25% damage, 10% slower sprint |
+  | Druid | 15 Utility, 10 Combat | +60% grab strength, hold monsters x2, stuns +40%; aura: +15% grab strength | -40% gun, -30% melee damage |
+  | Drone Master | 25 Utility | drone and orb batteries last x2 | -30% damage, -15% grab strength |
+  | Tank | 25 Survival | -40% damage taken, +50% max HP, 20% chance to take half a hit | 20% slower sprint, 15% slower walk, -20% damage |
+  | Shadow | 20 Survival, 10 Recon | +30% sprint, +15% walk, stamina recharge +80%, 40% quieter, 15% dodge | -40% max HP |
+  | Connoisseur | 15 Utility, 10 Recon | loot breaks lose half, loot you pick up first +20% value, +25% speed with loot, +2 Strength with loot | -40% damage, +15% damage taken |
+  | Tracker | 25 Recon | flashlight +50% reach and brightness, +30% width, Autoscan x2; aura: +30% Autoscan | -30% damage, 20% louder |
+  | Beastmaster | 15 Courier, 10 Survival | courier health x2, +40% speed, +50% load; from level 4 the courier attacks on command — the courier menu or **X** (rebindable), aimed monster or the nearest one, press again to call it back; 22 damage a bite, level 5: 35 and a short stun | -20% max HP, -20% damage |
+  | Alchemist | 15 Arsenal, 10 Combat | statuses +60%, status cap 12 s | -30% direct gun, cart and melee damage |
+  | Engineer | 20 Utility | item batteries drain half as fast, guns 40% slower, crystals +50% | +20% damage taken, 10% slower sprint |
+  | Fortune Hunter | 10 Utility, 15 Recon | skill boxes as with +3 Lucky Finder, loot you pick up first +10% value | -30% damage, -15% max HP |
+
+  Max HP changes apply from the next level.
 - **Old saves:** bought upgrades are converted into matching perks the first time a save loads.
 - The full design, costs and balance are in [docs/skill-tree-plan.md](docs/skill-tree-plan.md). Every number is in
   the `Skill Tree` and `Player Upgrades` config sections.
@@ -259,6 +289,27 @@ Couriers idle, run, fly, get petted and change mood (happy, focused, surprised, 
   *Lucky Finds* (a rare random upgrade on a level).
 - The host simulates every courier; items it carries or stashes can't be grabbed by anyone else.
 
+### Card collection
+
+- **Card packs** ($100, a foil pouch modelled in Blender) — five sets, each with its own pack: **Monsters** (29),
+  **Riches** (16), **Extractors** (12), **Pets** (16) and **Upgrades** (16). The host places 1-2 packs per level
+  (*Card Collection / PacksPerLevelMin, PacksPerLevelMax*) on small-loot spots away from the truck. Every pack the team
+  extracts gives **each player** one unopened pack of the same set.
+- **Open packs in the shop** with the album key (`O`); `Q` / `E` switch the set page, `Enter` opens a pack of that
+  set. Five cards turn over one by one, the rarest last; the last card is always Rare or better. New cards are marked.
+  Cards repeat: a duplicate raises its count (`x3`).
+- **Album perks** — chances, not stats. Every full quarter of a perk's cards (25 / 50 / 75 / 100%) is a level;
+  the album page shows the current level and the cards needed for the next. Uses are per level of the run.
+
+  | Perk | Cards | Level 1 / 2 / 3 / 4 |
+  |---|---|---|
+  | **Bubble** — a hit may raise a bubble for 5 s | Riches + Upgrades | blocks 25 / 50 / 75 / 100 damage; chance 5 / 10 / 15 / 18%; 1 / 2 / 3 / 3 times |
+  | **Stomp** — landing on a monster may stun it | Monsters | 1.5 / 2.5 / 3.2 / 4 s; chance 2 / 4 / 6 / 9.5% |
+  | **Escape** — a chasing monster may lose you (blind for 6 s, you get a 3 s burst of speed) | Extractors + Pets | chance 3 / 4.5 / 5.7 / 6.2% per chase; 1 / 1 / 2 / 2 times |
+
+- Every player keeps their **own album** on their own PC (config section *Card Collection*); the host's
+  `Modules/CardCollection` switch decides whether packs spawn.
+
 ### Team ping system
 
 Press the ping key to mark what you aim at. Items use a thin 2-pixel contour of their actual
@@ -314,6 +365,12 @@ only on a successful extraction.
   much, but while someone carries one it either calls monsters to the carrier (a whisper every few seconds) or slowly
   drains the carrier's health (1 HP a second, never below 10 HP). Souls, tiny valuables and jackpot rewards are never
   cursed. Count, value multiplier and drain are in *Modifier Tuning*.
+- **Level plants (random, 60% of levels)** — harmless until you get careless; they ignore loot.
+  - **Venus flytrap** (1–3, on walls): stand within reach of its mouth for over 1.2 s and it swallows you. Mash
+    **jump** to struggle out, or a teammate holds **interact** at the plant for 1.5 s to pry it open. Not freed in
+    8 s — you die. Either way the flytrap is gone afterwards.
+  - **Spore mushrooms** (2–4, on floors): step on them and everyone within 4.5 m is covered in spores for 10 s —
+    a hazy screen, a dim stuttering flashlight, and monsters drawn to you every 2 s. The mushrooms are gone after that.
 - **Twin-Lever Safe (random event)** — a safe is hidden on the level with two levers, **A** and **B**, in two other rooms.
   It opens only while two players hold the interact key at both levers at the same time: team money plus an upgrade,
   a skill point for everyone, a costume piece or a cosmetic box. Needs at least two living players. The safe and the
@@ -356,6 +413,7 @@ only on a successful extraction.
 | Map zoom in / out (Map Zoom perks) | `-` / `=` | Player Upgrades |
 | Open / close the skill tree | `K` (pages `1`–`7`, `Q` / `E`) | Skill Tree |
 | Courier menu / pet a courier | `C` / grab it | Courier |
+| Card album / open a pack (shop) | `O` / `Enter` | Card Collection |
 | Shop item info | `I` while aiming at a shop item | Gear |
 | Dodge Roll perk | `Left Alt` + `A`/`D` | Monsters |
 | Map vote | `NumPad 1–6` or click | Map Vote |
@@ -625,6 +683,36 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
   сильнее в одном и слабее в другом; на странице держится по одному в каждом ряду. Ряд открывается после
   достаточного числа очков в перках страницы (рядам II и III нужен ещё ряд ниже), стоит 1/2/3 очка, а
   **Reset Trade-offs** ($5K) возвращает очки только за них. Всё дерево стоит 240 очков.
+- **Роли (страница 8):** последний и самый дорогой выбор — одна роль на игрока, роли не сочетаются. У каждой
+  5 уровней по 8 очков; первый открывается после 20 пройденных уровней забега, каждый следующий на 5 уровней позже
+  (25 / 30 / 35 / 40), и роли нужны очки, уже вложенные в её страницы. Плюсы (проценты и шансы) растут на пятую
+  часть за уровень — подсказка показывает числа вашего и следующего уровня; минусы действуют полностью с 1 уровня.
+  **Сбросить компромиссы и роль** возвращает очки и за роль.
+  - **Разные роли выгодны команде:** каждая следующая разная роль в игре даёт всем, у кого есть роль, +3% урона и
+    -3% получаемого урона (до +12% / -12%). Роль, которую взяли двое, у обоих на 30% слабее (ауры оруженосцев
+    складываются отдельно: 3 оруженосца = 140%).
+  - **Ауры** действуют на союзников в той же комнате (или в пределах 7 м).
+
+  | Роль | Нужно | Плюс на 5 уровне | Минус |
+  |---|---|---|---|
+  | Самурай | 25 Бой | +80% урона в ближнем бою, +30% в кувырке, оглушение +1,5 с, шанс 25% двойного удара | -50% урона оружием и тележкой, -40% гранатами |
+  | Стрелок | 20 Арсенал, 10 Бой | +90% урона пистолета, револьвера, лазерного пистолета и арбалета, шанс 25% выстрела без заряда | -50% в ближнем бою, -40% дробовиком и тележкой |
+  | Псих | 15 Арсенал, 15 Бой | +100% урона дробовика, оглушения +30%, шанс 15% выстрела без заряда, шанс 10% получить половину урона | +30% получаемого урона, -30% другим оружием и тележкой |
+  | Бомбардир | 25 Арсенал | +80% пушки, лазера и огнемёта тележки, +40% гранат, шанс 25% выстрела тележки без заряда | -40% ручным оружием, бег -10%, +15% получаемого урона |
+  | Целитель | 15 Снаряжение, 15 Выживание | полевой медик x2, регенерация x2, аптечки вам +50%; аура: +50% регенерации | -40% урона |
+  | Оруженосец | 10 Бой, 10 Выживание, 10 Снаряжение | аура: +15% урона, -12% получаемого урона, +6% скорости, -12% стамины на бег, +25% регенерации | -25% урона, бег -10% |
+  | Друид | 15 Снаряжение, 10 Бой | +60% силы захвата, удержание монстров x2, оглушения +40%; аура: +15% силы захвата | -40% урона оружием, -30% в ближнем бою |
+  | Дроновод | 25 Снаряжение | батареи дронов и сфер x2 | -30% урона, -15% силы захвата |
+  | Танк | 25 Выживание | -40% получаемого урона, +50% макс. HP, шанс 20% получить половину урона | бег -20%, ходьба -15%, -20% урона |
+  | Тень | 20 Выживание, 10 Разведка | бег +30%, ходьба +15%, стамина +80%, на 40% тише, шанс 15% увернуться | -40% макс. HP |
+  | Ценитель | 15 Снаряжение, 10 Разведка | поломка лута -50%, лут, поднятый первым, +20% к цене, +25% скорости и +2 силы с лутом | -40% урона, +15% получаемого урона |
+  | Следопыт | 25 Разведка | фонарь +50% дальности и яркости, +30% ширины, автоскан x2; аура: +30% автоскана | -30% урона, на 20% громче |
+  | Укротитель | 15 Курьер, 10 Выживание | здоровье курьера x2, скорость +40%, груз +50%; с 4 уровня курьер нападает по команде — меню курьера или **X** (переназначается), на монстра под прицелом или ближайшего, повторное нажатие отзывает; 22 урона за укус, на 5 уровне 35 и короткое оглушение | -20% макс. HP, -20% урона |
+  | Алхимик | 15 Арсенал, 10 Бой | статусы +60%, предел статусов 12 с | -30% прямого урона оружием, тележкой и в ближнем бою |
+  | Механик | 20 Снаряжение | батареи предметов тратятся вдвое медленнее, оружия на 40%, кристаллы +50% | +20% получаемого урона, бег -10% |
+  | Кладоискатель | 10 Снаряжение, 15 Разведка | ящики навыков как с +3 «Везунчика», лут, поднятый первым, +10% к цене | -30% урона, -15% макс. HP |
+
+  Изменения макс. HP вступают в силу со следующего уровня.
 - **Старые сохранения:** купленные улучшения переводятся в подходящие перки при первой загрузке сохранения.
 - Полный дизайн, стоимость и баланс — в [docs/skill-tree-plan.md](docs/skill-tree-plan.md). Все числа настраиваются
   в разделах конфига `Skill Tree` и `Player Upgrades`.
@@ -740,6 +828,12 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
   дороже, но пока их несут, они либо приманивают монстров к носильщику (шёпот раз в несколько секунд), либо медленно
   отнимают у него здоровье (1 HP в секунду, но не ниже 10 HP). Души, крошечные ценности и крупные награды не
   проклинаются. Количество, множитель стоимости и скорость отнятия здоровья — в разделе *Modifier Tuning*.
+- **Растения на уровне (случайно, 60% уровней)** — безобидны, пока не зазеваешься; на лут им всё равно.
+  - **Венерина мухоловка** (1–3, на стенах): постойте у её пасти дольше 1,2 с — и она вас слопает. Быстро жмите
+    **прыжок**, чтобы вырваться, или пусть союзник 1,5 с держит **взаимодействие** у растения и разожмёт его.
+    Не спасли за 8 с — смерть. В любом случае после этого мухоловка исчезает.
+  - **Споровые грибы** (2–4, на полу): наступите — и всех в радиусе 4,5 м на 10 с покроет облако спор: мутный
+    экран, тусклый мигающий фонарь, и каждые 2 с монстры идут на вас. После этого грибы исчезают.
 - **Сейф с двумя рычагами (случайное событие)** — на уровне спрятан сейф, а в двух других комнатах — рычаги **A** и **B**.
   Он открывается, только пока два игрока одновременно держат клавишу взаимодействия у обоих рычагов: деньги команде
   плюс улучшение, очко навыка всем, часть костюма или коробка косметики. Нужно не меньше двух живых игроков. Сейф и
@@ -790,6 +884,28 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
   *Быстрое восстановление* и *Удачные находки* (редкое случайное улучшение на уровне).
 - Всех курьеров считает хост; предметы у курьера в руках или в рюкзаке никто другой схватить не может.
 
+### Коллекция карточек
+
+- **Пакеты карточек** ($100, фольгированный пакетик, модель из Blender) — пять наборов, у каждого свой пакет:
+  **Монстры** (29), **Богатства** (16), **Экстракторы** (12), **Питомцы** (16) и **Улучшения** (16). Хост кладёт
+  1-2 пакета за уровень (*Card Collection / PacksPerLevelMin, PacksPerLevelMax*) на места мелкого лута вдали от
+  грузовика. За каждый сданный командой пакет **каждый игрок** получает неоткрытый пакет того же набора.
+- **Пакеты открываются в магазине** клавишей альбома (`O`); `Q` / `E` переключают набор, `Enter` открывает пакет
+  этого набора. Пять карточек переворачиваются по одной, самая редкая — последней; последняя всегда не ниже редкой.
+  Новые карточки помечены. Карточки повторяются: дубликат увеличивает счётчик (`x3`).
+- **Перки альбома** — шансы, а не прибавки к характеристикам. Каждая полная четверть карточек перка
+  (25 / 50 / 75 / 100%) — уровень; в альбоме видны текущий уровень и сколько карточек нужно до следующего.
+  Срабатывания считаются за уровень забега.
+
+  | Перк | Карточки | Уровень 1 / 2 / 3 / 4 |
+  |---|---|---|
+  | **Пузырь** — при уроне может появиться пузырь на 5 с | Богатства + Улучшения | поглощает 25 / 50 / 75 / 100 урона; шанс 5 / 10 / 15 / 18%; 1 / 2 / 3 / 3 раза |
+  | **Прыжок на монстра** — приземление на монстра может его оглушить | Монстры | 1,5 / 2,5 / 3,2 / 4 с; шанс 2 / 4 / 6 / 9,5% |
+  | **Отрыв от погони** — монстр может потерять вас (слепнет на 6 с, у вас 3 с ускорения) | Экстракторы + Питомцы | шанс 3 / 4,5 / 5,7 / 6,2% за погоню; 1 / 1 / 2 / 2 раза |
+
+- У каждого игрока **свой альбом** на своём ПК (секция конфига *Card Collection*); появляются ли пакеты, решает
+  переключатель хоста `Modules/CardCollection`.
+
 ### Клавиши по умолчанию
 
 | Действие | Клавиша | Секция конфига |
@@ -803,6 +919,7 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
 | Зум карты + / − (перки Map Zoom) | `-` / `=` | Player Upgrades |
 | Открыть / закрыть дерево навыков | `K` (страницы `1`–`7`, `Q` / `E`) | Skill Tree |
 | Меню курьера / погладить курьера | `C` / захват | Courier |
+| Альбом карточек / открыть пакет (магазин) | `O` / `Enter` | Card Collection |
 | Голосование за карту | `NumPad 1–6` или мышь | Map Vote |
 | Дополнительные слоты | `4`–`7` | Inventory Slots |
 

@@ -87,6 +87,13 @@ internal static class SkillCatalog
         FlameCartDamage = P + "FlameCartDamage", GhostConvoy = P + "GhostConvoy", LaserGunDamage = P + "LaserGunDamage",
         RapidFire = P + "RapidFire";
 
+    // Roles: one per player, five expensive levels (see RoleRules). Ids are save keys: never rename.
+    public const string Healer = P + "Role_Healer", Samurai = P + "Role_Samurai", Tank = P + "Role_Tank", Gunslinger = P + "Role_Gunslinger",
+        Druid = P + "Role_Druid", Bombardier = P + "Role_Bombardier", Shadow = P + "Role_Shadow", Squire = P + "Role_Squire",
+        Psycho = P + "Role_Psycho", DroneMaster = P + "Role_DroneMaster", Connoisseur = P + "Role_Connoisseur",
+        Tracker = P + "Role_Tracker", Beastmaster = P + "Role_Beastmaster", Alchemist = P + "Role_Alchemist", Engineer = P + "Role_Engineer",
+        FortuneHunter = P + "Role_FortuneHunter";
+
     /// <summary>
     /// Perks taken out of the tree. Their save keys stay registered so old saves load without warnings; they are not
     /// in the catalogue, so the points spent on them count as unspent again (SkillLoadout.Spent ignores them).
@@ -216,6 +223,7 @@ internal static class SkillCatalog
         Add(arsenal, "Status", HeavyHitter, "Heavy Hitter", "Тяжёлый удар", 1, 3, StatusLab);
 
         AddTradeOffs();
+        AddRoles();
 
         var contracts = SkillPage.Contracts;
         var courier = SkillPage.Courier;
@@ -364,6 +372,116 @@ internal static class SkillCatalog
             "Лут в руках теряет на 30% меньше ценности при поломке", "Пока держите лут, вы двигаетесь на 10% медленнее", (Fx.LootBreakLoss, .7f), (Fx.HoldingLootSpeed, .9f));
     }
 
+    // Roles. Upsides are the level-5 numbers (each level gives a fifth); downsides apply in full from level 1.
+    // Auras reach teammates in the same room. Different roles in a team pay off (RoleRules.TeamBonus); a role two
+    // players share is weaker for both (RoleRules.DuplicateUpScale).
+    private static void AddRoles()
+    {
+        const string fight = "RoleFighters", support = "RoleSupport", survive = "RoleSurvivors", special = "RoleSpecialists";
+        AddRole(fight, Samurai, "Samurai", "Самурай", new[] { (SkillPage.Combat, 25) },
+            "+80% melee damage, +30% tumble damage, melee stuns 1.5 s longer, 25% chance a melee hit lands twice as hard", "-50% gun and cart damage, -40% grenade damage",
+            "+80% урона в ближнем бою, +30% урона в кувырке, оглушение в ближнем бою на 1,5 с дольше, шанс 25% нанести двойной удар", "-50% урона оружием и тележкой, -40% урона гранатами",
+            new[] { (Fx.MeleeDamage, 1.8f), (Fx.TumbleDamage, 1.3f), (Fx.MeleeStunSeconds, 1.5f), (Fx.CritChance, .25f) },
+            new[] { (Fx.GunDamage, .5f), (Fx.CartDamage, .5f), (Fx.GrenadeDamage, .6f) });
+        AddRole(fight, Gunslinger, "Gunslinger", "Стрелок", new[] { (SkillPage.Arsenal, 20), (SkillPage.Combat, 10) },
+            "+90% handgun, revolver, laser gun and crossbow damage, 25% chance a gun shot costs no charge", "-50% melee damage, -40% shotgun and cart damage",
+            "+90% урона пистолета, револьвера, лазерного пистолета и арбалета, шанс 25% выстрелить без расхода заряда", "-50% урона в ближнем бою, -40% урона дробовика и тележки",
+            new[] { (Fx.LightGunDamage, 1.9f), (Fx.FreeShotChance, .25f) },
+            new[] { (Fx.MeleeDamage, .5f), (Fx.ShotgunDamage, .6f), (Fx.CartDamage, .6f) });
+        AddRole(fight, Psycho, "Psycho", "Псих", new[] { (SkillPage.Arsenal, 15), (SkillPage.Combat, 15) },
+            "+100% shotgun damage, your stuns last 30% longer, 15% chance a gun shot costs no charge, 10% chance to shrug off half a hit", "+30% damage taken, -30% other gun and cart damage",
+            "+100% урона дробовика, ваши оглушения на 30% дольше, шанс 15% выстрелить без расхода заряда, шанс 10% получить лишь половину урона", "+30% получаемого урона, -30% урона другим оружием и тележкой",
+            new[] { (Fx.ShotgunDamage, 2f), (Fx.StunLength, 1.3f), (Fx.FreeShotChance, .15f), (Fx.BlockChance, .1f) },
+            new[] { (Fx.DamageTaken, 1.3f), (Fx.LightGunDamage, .7f), (Fx.CartDamage, .7f) });
+        AddRole(fight, Bombardier, "Bombardier", "Бомбардир", new[] { (SkillPage.Arsenal, 25) },
+            "+80% cart cannon, cart laser and flamethrower damage, +40% grenade damage, 25% chance a cart shot costs no charge", "-40% handheld gun damage, 10% slower sprint, +15% damage taken",
+            "+80% урона пушки, лазера и огнемёта тележки, +40% урона гранатами, шанс 25% выстрелить из тележки без расхода заряда", "-40% урона ручным оружием, бег на 10% медленнее, +15% получаемого урона",
+            new[] { (Fx.CartDamage, 1.8f), (Fx.GrenadeDamage, 1.4f), (Fx.FreeCartShotChance, .25f) },
+            new[] { (Fx.GunDamage, .6f), (Fx.SprintSpeed, .9f), (Fx.DamageTaken, 1.15f) });
+
+        var healer = AddRole(support, Healer, "Healer", "Целитель", new[] { (SkillPage.Utility, 15), (SkillPage.Survival, 15) },
+            "Field Medic gives teammates twice as much, HP Regeneration twice as fast, health packs heal you 50% more; teammates in your room regenerate 50% faster",
+            "-40% damage with everything",
+            "Полевой медик даёт союзникам вдвое больше, регенерация HP вдвое быстрее, аптечки лечат вас на 50% больше; союзники в вашей комнате регенерируют на 50% быстрее",
+            "-40% урона всем",
+            new[] { (Fx.MedicShare, 2f), (Fx.RegenRate, 2f), (Fx.SelfHeal, 1.5f) },
+            new[] { (Fx.DamageDealt, .6f) });
+        healer.Aura = new[] { (Fx.RegenRate, 1.5f) };
+        var squire = AddRole(support, Squire, "Squire", "Оруженосец", new[] { (SkillPage.Combat, 10), (SkillPage.Survival, 10), (SkillPage.Utility, 10) },
+            "Teammates in your room: +15% damage, -12% damage taken, +6% speed, -12% sprint stamina, +25% HP Regeneration. More Squires add only 20% each",
+            "-25% damage with everything, 10% slower sprint",
+            "Союзники в вашей комнате: +15% урона, -12% получаемого урона, +6% скорости, -12% стамины на бег, +25% к регенерации HP. Каждый следующий оруженосец добавляет лишь 20%",
+            "-25% урона всем, бег на 10% медленнее",
+            new (Fx, float)[0], new[] { (Fx.DamageDealt, .75f), (Fx.SprintSpeed, .9f) });
+        squire.Aura = new[] { (Fx.DamageDealt, 1.15f), (Fx.DamageTaken, .88f), (Fx.WalkSpeed, 1.06f), (Fx.SprintSpeed, 1.06f), (Fx.SprintStamina, .88f), (Fx.RegenRate, 1.25f) };
+        var druid = AddRole(support, Druid, "Druid", "Друид", new[] { (SkillPage.Utility, 15), (SkillPage.Combat, 10) },
+            "+60% grab strength, hold monsters twice as long, your stuns last 40% longer; teammates in your room grab 15% stronger", "-40% gun damage, -30% melee damage",
+            "+60% силы захвата, монстров можно держать вдвое дольше, ваши оглушения на 40% дольше; союзники в вашей комнате хватают на 15% сильнее", "-40% урона оружием, -30% урона в ближнем бою",
+            new[] { (Fx.GrabStrength, 1.6f), (Fx.GrabHold, 2f), (Fx.StunLength, 1.4f) },
+            new[] { (Fx.GunDamage, .6f), (Fx.CartDamage, .6f), (Fx.MeleeDamage, .7f) });
+        druid.Aura = new[] { (Fx.GrabStrength, 1.15f) };
+        AddRole(support, DroneMaster, "Drone Master", "Дроновод", new[] { (SkillPage.Utility, 25) },
+            "Drone and orb batteries last twice as long", "-30% damage with everything, -15% grab strength",
+            "Батареи дронов и сфер работают вдвое дольше", "-30% урона всем, -15% силы захвата",
+            new[] { (Fx.BatteryDrones, .5f), (Fx.BatteryOrbs, .5f) },
+            new[] { (Fx.DamageDealt, .7f), (Fx.GrabStrength, .85f) });
+
+        AddRole(survive, Tank, "Tank", "Танк", new[] { (SkillPage.Survival, 25) },
+            "-40% damage taken, +50% max HP (from the next level), 20% chance to take only half a hit", "20% slower sprint, 15% slower walking and crouching, -20% damage with everything",
+            "-40% получаемого урона, +50% максимального HP (со следующего уровня), шанс 20% получить лишь половину урона", "Бег на 20% медленнее, ходьба и присед на 15% медленнее, -20% урона всем",
+            new[] { (Fx.DamageTaken, .6f), (Fx.MaxHealth, 1.5f), (Fx.BlockChance, .2f) },
+            new[] { (Fx.SprintSpeed, .8f), (Fx.WalkSpeed, .85f), (Fx.CrouchSpeed, .85f), (Fx.DamageDealt, .8f) });
+        AddRole(survive, Shadow, "Shadow", "Тень", new[] { (SkillPage.Survival, 20), (SkillPage.Recon, 10) },
+            "+30% sprint and +15% walking speed, stamina recharges 80% faster, monsters hear you 40% less, 15% chance to dodge a hit completely", "-40% max HP (from the next level)",
+            "+30% скорости бега и +15% ходьбы, стамина восстанавливается на 80% быстрее, монстры слышат вас на 40% хуже, шанс 15% полностью увернуться от удара", "-40% максимального HP (со следующего уровня)",
+            new[] { (Fx.SprintSpeed, 1.3f), (Fx.WalkSpeed, 1.15f), (Fx.StaminaRecharge, .8f), (Fx.Noise, .6f), (Fx.DodgeChance, .15f) },
+            new[] { (Fx.MaxHealth, .6f) });
+        AddRole(survive, Connoisseur, "Connoisseur", "Ценитель", new[] { (SkillPage.Utility, 15), (SkillPage.Recon, 10) },
+            "Loot you break loses half as much, loot you first pick up is worth 20% more, +25% speed with loot in hands, loot lifts as if you had 2 more Strength",
+            "-40% damage with everything, +15% damage taken",
+            "Лут в ваших руках теряет при поломке вдвое меньше, лут, который вы первым подняли, стоит на 20% больше, +25% скорости с лутом в руках, лут поднимается так, будто у вас на 2 силы больше",
+            "-40% урона всем, +15% получаемого урона",
+            new[] { (Fx.LootBreakLoss, .5f), (Fx.LootValue, .2f), (Fx.HoldingLootSpeed, 1.25f), (Fx.LootStrengthLevels, 2f) },
+            new[] { (Fx.DamageDealt, .6f), (Fx.DamageTaken, 1.15f) });
+
+        var tracker = AddRole(special, Tracker, "Tracker", "Следопыт", new[] { (SkillPage.Recon, 25) },
+            "Flashlight 50% farther and brighter, 30% wider, Autoscan reaches twice as far; teammates in your room get +30% Autoscan reach",
+            "-30% damage with everything, monsters hear you 20% more",
+            "Фонарь светит на 50% дальше и ярче и на 30% шире, автоскан достаёт вдвое дальше; союзники в вашей комнате получают +30% к радиусу автоскана",
+            "-30% урона всем, монстры слышат вас на 20% лучше",
+            new[] { (Fx.FlashRange, 1.5f), (Fx.FlashBright, 1.5f), (Fx.FlashWidth, 1.3f), (Fx.AutoscanReach, 2f) },
+            new[] { (Fx.DamageDealt, .7f), (Fx.Noise, 1.2f) });
+        tracker.Aura = new[] { (Fx.AutoscanReach, 1.3f) };
+        AddRole(special, Beastmaster, "Beastmaster", "Укротитель", new[] { (SkillPage.Courier, 15), (SkillPage.Survival, 10) },
+            "Your courier has twice the health, runs 40% faster and carries 50% more. From level 4 it attacks a monster on your command (the courier menu or X): 22 damage a bite; 35 and a short stun at level 5", "-20% max HP (from the next level), -20% damage with everything",
+            "У вашего курьера вдвое больше здоровья, он бегает на 40% быстрее и носит на 50% больше. С 4 уровня по вашей команде (меню курьера или X) он нападает на монстра: 22 урона за укус; на 5 уровне 35 и короткое оглушение", "-20% максимального HP (со следующего уровня), -20% урона всем",
+            new[] { (Fx.CourierHealth, 2f), (Fx.CourierSpeed, 1.4f), (Fx.CourierLoad, 1.5f) },
+            new[] { (Fx.MaxHealth, .8f), (Fx.DamageDealt, .8f) });
+        AddRole(special, Alchemist, "Alchemist", "Алхимик", new[] { (SkillPage.Arsenal, 15), (SkillPage.Combat, 10) },
+            "Your tranquilizer, net, freeze and poison last 60% longer (cap 12 s instead of 8 s)", "-30% direct gun, cart and melee damage",
+            "Ваши транквилизатор, сеть, заморозка и яд длятся на 60% дольше (предел 12 с вместо 8 с)", "-30% прямого урона оружием, тележкой и в ближнем бою",
+            new[] { (Fx.StatusLength, 1.6f), (Fx.StatusCapSeconds, 12f) },
+            new[] { (Fx.GunDamage, .7f), (Fx.CartDamage, .7f), (Fx.MeleeDamage, .7f) });
+        AddRole(special, Engineer, "Engineer", "Механик", new[] { (SkillPage.Utility, 20) },
+            "Battery items drain half as fast, guns 40% slower, battery crystals give 50% more charge", "+20% damage taken, 10% slower sprint",
+            "Предметы с батареей разряжаются вдвое медленнее, оружие на 40% медленнее, энергокристаллы дают на 50% больше заряда", "+20% получаемого урона, бег на 10% медленнее",
+            new[] { (Fx.BatteryItems, .5f), (Fx.BatteryGuns, .6f), (Fx.CrystalCharge, 1.5f) },
+            new[] { (Fx.DamageTaken, 1.2f), (Fx.SprintSpeed, .9f) });
+        AddRole(special, FortuneHunter, "Fortune Hunter", "Кладоискатель", new[] { (SkillPage.Utility, 10), (SkillPage.Recon, 15) },
+            "Skill boxes roll as if you had 3 more Lucky Finder levels, loot you first pick up is worth 10% more", "-30% damage with everything, -15% max HP (from the next level)",
+            "Ящики навыков дают очки так, словно у «Везунчика» на 3 уровня больше, лут, который вы первым подняли, стоит на 10% больше", "-30% урона всем, -15% максимального HP (со следующего уровня)",
+            new[] { (Fx.LuckyLevels, 3f), (Fx.LootValue, .1f) },
+            new[] { (Fx.DamageDealt, .7f), (Fx.MaxHealth, .85f) });
+    }
+
+    private static Role AddRole(string branch, string id, string name, string nameRu, (SkillPage, int)[] needs, string up5, string down,
+        string up5Ru, string downRu, (Fx, float)[] up, (Fx, float)[] downs)
+    {
+        var node = Add(SkillPage.Roles, branch, id, name, nameRu, RoleRules.CostPerLevel, RoleRules.MaxLevel, root: true);
+        node.Role = true;
+        return RoleRules.Define(id, needs, up5, down, up5Ru, downRu, up, downs);
+    }
+
     private static TradeOff AddTradeOff(SkillPage page, int tier, string id, string name, string nameRu, string up, string down,
         string upRu, string downRu, params (Fx, float)[] effects)
     {
@@ -433,6 +551,7 @@ internal static class SkillCatalog
         foreach (var node in Nodes)
         {
             if (node.Page != page) continue;
+            if (node.Role) { sum = Math.Max(sum, node.TotalCost); continue; } // one role per player
             if (node.Tier == 0) sum += node.TotalCost;
             else if (tiers.Add(node.Tier)) sum += node.TotalCost;
         }

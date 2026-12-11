@@ -23,6 +23,12 @@ public static class CourierRules
     public const float WarnMaxRun = 14f, WarnKeepAway = 4.5f, WarnPointSeconds = 3f, WarnRunSeconds = 8f, WarnRepeatSeconds = 60f;
 
     // Monsters: they notice a courier nearby, come to look and hit it when close. Low Profile calms them.
+    // Beastmaster role, level 4+: the pet bites monsters that come near its owner.
+    public const int BiteRoleLevel = 4;
+    public const float BiteGuardRadius = 8f, BiteLeash = 14f, BiteRange = 1.8f, BiteCooldown = 2.2f, AttackSeconds = 20f, AttackAimRange = 25f;
+    public static int BiteDamage(int roleLevel) => roleLevel >= 5 ? 35 : roleLevel >= BiteRoleLevel ? 22 : 0;
+    public static float BiteStun(int roleLevel) => roleLevel >= 5 ? .6f : 0f;
+
     public const float NoticeRadius = 14f, NoticeChance = .35f, NoticeEvery = 18f, HitRange = 1.7f, HitDamage = 30f, HitCooldown = 1.6f,
         AggressionPerLevel = .2f;
     // Backpack slots

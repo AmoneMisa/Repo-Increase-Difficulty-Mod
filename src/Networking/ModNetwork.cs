@@ -40,6 +40,9 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
     // 150 = FableRealm.BeanPuzzleWire.EventCode (host's bean puzzle state on the Fable Realm level).
     // 146 = Events.CursedLoot.EventCode (cursed valuables, host), 147 = Events.WanderingMerchant.EventCode (merchant state, host),
     // 148 = Events.TwinLeverSafe.EventCode (safe and lever state, host), 149 = Events.TwinLeverSafe.HoldCode (a guest holds a lever; host only).
+    // 145 = Cards.CardPacks.EventCode (the team extracted card packs: one unopened pack for every player; host).
+    // 144 = Cards.CardPerks.EventCode (album perks: levels and stomps to the host, escapes from it, bubbles to all).
+    // 143 = Plants.LevelPlants.EventCode (flytrap and spore state, host), 142 = Plants.LevelPlants.RequestCode (struggled free / pried open; host only).
     // Search every file for "EventCode" before adding one.
     // Host: a player was poisoned or sedated (screen effect on that player's own client only).
     public const byte PlayerStatusEventCode = 177;
@@ -173,6 +176,7 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         MysteryBoxEffect.Tick();
         Events.CursedLoot.Tick();
         Events.TwinLeverSafe.Tick();
+        Plants.LevelPlants.Tick();
         Events.WanderingMerchant.Tick();
         SkillBoxEffect.Tick();
         RetryCrystalEffect.Tick();
@@ -200,6 +204,7 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         Drones.LinkManager.Tick(Time.fixedDeltaTime);
         Gear.GearEffects.Tick(Time.fixedDeltaTime);
         Monsters.MonsterAfflictions.TickLocal();
+        Plants.LevelPlants.TickLocal();
     }
 
     /// <summary>Host broadcasts the authoritative timer state to other clients.</summary>
@@ -666,6 +671,26 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         if (photonEvent.Code == Events.CursedLoot.EventCode)
         {
             if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Events.CursedLoot.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Plants.LevelPlants.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Plants.LevelPlants.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Plants.LevelPlants.RequestCode)
+        {
+            if (PhotonNetwork.IsMasterClient) Plants.LevelPlants.HandleRequest(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Cards.CardPerks.EventCode)
+        {
+            Cards.CardPerks.HandleEvent(photonEvent, HostSender(photonEvent));
+            return;
+        }
+        if (photonEvent.Code == Cards.CardPacks.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Cards.CardPacks.HandleEvent(photonEvent);
             return;
         }
         if (photonEvent.Code == Events.WanderingMerchant.EventCode)

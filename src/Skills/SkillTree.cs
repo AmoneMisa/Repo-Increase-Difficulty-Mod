@@ -7,7 +7,7 @@ namespace IncreaseHardMod.Skills;
 // No UnityEngine here, so tests/SkillTreeTests can run it directly. Storage, networking and
 // effects live elsewhere and only ask this model what is allowed. See docs/skill-tree-plan.md.
 
-internal enum SkillPage : byte { Recon = 0, Combat = 1, Survival = 2, Utility = 3, Arsenal = 4, Contracts = 5, Courier = 6 }
+internal enum SkillPage : byte { Recon = 0, Combat = 1, Survival = 2, Utility = 3, Arsenal = 4, Contracts = 5, Courier = 6, Roles = 7 }
 
 /// <summary>Vanilla upgrades a node drives through the game's own PunManager upgrade call.</summary>
 internal enum VanillaUpgrade : byte { None = 0, DeathHeadBattery = 1, TumbleWings = 2 }
@@ -35,6 +35,8 @@ internal sealed class SkillNode
     public int Tier;
     /// <summary>The prerequisite must be at its maximum level, not just learned (Flash Stun needs maxed Brightness).</summary>
     public bool RequiresMaxed;
+    /// <summary>A role (see <see cref="RoleRules"/>): one per player, gated by run level and points in other pages.</summary>
+    public bool Role;
 
     public int TotalCost => Cost * MaxLevel;
 }
@@ -48,6 +50,8 @@ internal enum BuyBlock : byte
     QuestOnly,
     // Trade-off skills:
     GateNotMet, TierTaken, NeedLowerTier,
+    // Roles:
+    RoleTaken, NeedMapLevel,
 }
 
 /// <summary>
@@ -58,6 +62,8 @@ internal enum BuyBlock : byte
 internal sealed class SkillLoadout
 {
     public int Earned;
+    /// <summary>Levels completed in the run (roles need a later run level for each level); -1 when unknown.</summary>
+    public int RunLevel = -1;
     public readonly Dictionary<string, int> Bought = new(StringComparer.Ordinal);
     public readonly Dictionary<string, int> Free = new(StringComparer.Ordinal);
 
@@ -90,7 +96,7 @@ internal sealed class SkillLoadout
 
     public SkillLoadout Clone()
     {
-        var copy = new SkillLoadout { Earned = Earned };
+        var copy = new SkillLoadout { Earned = Earned, RunLevel = RunLevel };
         foreach (var pair in Bought) copy.Bought[pair.Key] = pair.Value;
         foreach (var pair in Free) copy.Free[pair.Key] = pair.Value;
         return copy;
@@ -112,6 +118,12 @@ internal static class SkillRules
         {
             var tier = TradeOffBlock(loadout, node);
             if (tier != BuyBlock.None) return tier;
+        }
+        if (node.Role)
+        {
+            var role = RoleBlock(loadout, node);
+            if (role != BuyBlock.None) return role;
+            if (loadout.RunLevel < RoleRules.MapLevelFor(loadout.Level(id) + count)) return BuyBlock.NeedMapLevel;
         }
         if (loadout.Available < node.Cost * count) return BuyBlock.NotEnoughPoints;
         return BuyBlock.None;
@@ -150,6 +162,32 @@ internal static class SkillRules
         return BuyBlock.None;
     }
 
+    /// <summary>The role this loadout holds, or null.</summary>
+    internal static string HeldRole(SkillLoadout loadout)
+    {
+        foreach (var pair in loadout.Bought)
+            if (pair.Value > 0 && SkillCatalog.Find(pair.Key)?.Role == true) return pair.Key;
+        return null;
+    }
+
+    /// <summary>The first page whose required points a role still lacks, or null when all are met.</summary>
+    internal static (SkillPage Page, int Points)? MissingRolePoints(SkillLoadout loadout, string roleId)
+    {
+        var role = RoleRules.Find(roleId);
+        if (role == null) return null;
+        foreach (var need in role.Needs)
+            if (PageSpent(loadout, need.Page) < need.Points) return need;
+        return null;
+    }
+
+    // Why a role can't be taken (run level aside): another role held, or too few points in a page it builds on.
+    private static BuyBlock RoleBlock(SkillLoadout loadout, SkillNode node)
+    {
+        string held = HeldRole(loadout);
+        if (held != null && held != node.Id) return BuyBlock.RoleTaken;
+        return MissingRolePoints(loadout, node.Id) != null ? BuyBlock.GateNotMet : BuyBlock.None;
+    }
+
     /// <summary>Points spent on trade-off skills.</summary>
     internal static int TradeOffSpent(SkillLoadout loadout)
     {
@@ -157,17 +195,17 @@ internal static class SkillRules
         foreach (var pair in loadout.Bought)
         {
             var node = SkillCatalog.Find(pair.Key);
-            if (node != null && node.Tier > 0 && pair.Value > 0) sum += pair.Value * node.Cost;
+            if (node != null && (node.Tier > 0 || node.Role) && pair.Value > 0) sum += pair.Value * node.Cost;
         }
         return sum;
     }
 
-    /// <summary>Refunds only the trade-off skills; normal perks stay. Returns the points refunded.</summary>
+    /// <summary>Refunds only the trade-off skills and the role; normal perks stay. Returns the points refunded.</summary>
     internal static int RespecTradeOffs(SkillLoadout loadout)
     {
         int refunded = TradeOffSpent(loadout);
         foreach (var id in new List<string>(loadout.Bought.Keys))
-            if (SkillCatalog.Find(id)?.Tier > 0) loadout.Bought.Remove(id);
+            if (SkillCatalog.Find(id) is { } n && (n.Tier > 0 || n.Role)) loadout.Bought.Remove(id);
         return refunded;
     }
 
@@ -237,6 +275,17 @@ internal static class SkillRules
                 if (block == BuyBlock.None) loadout.Bought[id] = 1;
                 else fixes.Add($"{id}: removed ({block})");
             }
+        // Roles: one only, and only while the pages it builds on keep their points (run level is not judged here).
+        foreach (var id in new List<string>(loadout.Bought.Keys))
+        {
+            var node = SkillCatalog.Find(id);
+            if (node == null || !node.Role) continue;
+            int level = loadout.Bought[id];
+            loadout.Bought.Remove(id);
+            var block = RoleBlock(loadout, node);
+            if (block == BuyBlock.None) loadout.Bought[id] = level;
+            else fixes.Add($"{id}: removed ({block})");
+        }
         while (loadout.Available < 0)
         {
             string worst = null;
