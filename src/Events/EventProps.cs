@@ -142,6 +142,7 @@ internal static class EventProps
         list.AddRange(TwinLeverSafe.Positions());
         list.AddRange(WanderingMerchant.Positions());
         list.AddRange(Plants.LevelPlants.Positions());
+        list.AddRange(WinterEvent.Positions());
         return list;
     }
 

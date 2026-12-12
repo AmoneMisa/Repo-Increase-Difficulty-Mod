@@ -33,6 +33,7 @@ internal static class HudScreenArt
             case PlayerCondition.Slowed: Stare(pixels); break;
             case PlayerCondition.Dragged: Drag(pixels); break;
             case PlayerCondition.Seized: Hands(pixels); break;
+            case PlayerCondition.Snowed: SnowClumps(pixels); break;
             default: Sleepy(pixels); break;
         }
         var texture = new Texture2D(W, H, TextureFormat.RGBA32, false)
@@ -61,6 +62,7 @@ internal static class HudScreenArt
         PlayerCondition.Slowed => HudIcons.Silhouette("slit eye", EyeIcon),
         PlayerCondition.Dragged => HudIcons.Silhouette("bull head", Horns),
         PlayerCondition.Seized => HudIcons.Silhouette("twins", TwinsIcon),
+        PlayerCondition.Snowed => HudIcons.Silhouette("snowflake", Snowflake),
         _ => HudIcons.Silhouette("moon", Moon),
     };
 
@@ -302,6 +304,42 @@ internal static class HudScreenArt
         }
         var rng = new System.Random(7);
         for (int i = 0; i < 26; i++) Crack(px, rng, new Color(.85f, .95f, 1f), 12, 6f);
+    }
+
+    // Snowball splat: thick white clumps stuck to the screen edges and corners, a soft snowy haze between them.
+    private static void SnowClumps(Color32[] px)
+    {
+        var white = new Color(.97f, .98f, 1f);
+        var shade = new Color(.78f, .86f, .95f);
+        for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++)
+        {
+            float n = Fbm(x / 30f, y / 30f, 31);
+            float haze = Smooth(.12f, 0f, Edge(x, y) - .05f * (n - .5f)) * .55f;
+            Put(px, x, y, Color.Lerp(shade, white, n), haze);
+        }
+        var rng = new System.Random(19);
+        for (int i = 0; i < 34; i++)
+        {
+            // Clumps sit on the edges (more in the corners), each a lumpy disc with a lighter top.
+            int side = rng.Next(4);
+            float along = (float)rng.NextDouble();
+            float cx = side < 2 ? along * W : side == 2 ? 0f : W - 1;
+            float cy = side < 2 ? (side == 0 ? 0f : H - 1) : along * H;
+            float r = 10f + (float)rng.NextDouble() * 26f;
+            int x0 = Mathf.Max(0, (int)(cx - r * 1.3f)), x1 = Mathf.Min(W - 1, (int)(cx + r * 1.3f));
+            int y0 = Mathf.Max(0, (int)(cy - r * 1.3f)), y1 = Mathf.Min(H - 1, (int)(cy + r * 1.3f));
+            for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                float dx = x - cx, dy = y - cy;
+                float lump = r * (.85f + .3f * Fbm(x / 9f, y / 9f, 40 + i));
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d > lump) continue;
+                float body = Smooth(lump, lump * .75f, d);
+                Max(px, x, y, Color.Lerp(shade, white, Clamp01(.55f + dy / (2f * r))), .92f * body);
+            }
+        }
     }
 
     private static void Toxic(Color32[] px)

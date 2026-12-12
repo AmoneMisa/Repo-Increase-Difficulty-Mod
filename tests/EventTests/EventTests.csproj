@@ -2,5 +2,8 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Events/EventRules.cs" Link="Production/EventRules.cs" />
+    <Compile Include="../../src/Events/WinterRules.cs" Link="Production/WinterRules.cs" />
+    <Compile Include="../../src/Events/IcePuddleShape.cs" Link="Production/IcePuddleShape.cs" />
+    <Compile Include="../../src/Events/SnowPileShape.cs" Link="Production/SnowPileShape.cs" />
   </ItemGroup>
 </Project>

@@ -144,6 +144,7 @@ public static class ModConfig
     public static ConfigEntry<bool> ChallengesEnabled;
     // Level events: the twin-lever safe and the wandering merchant (src/Events). Cursed Loot is a surprise modifier.
     public static ConfigEntry<bool> SafeEventEnabled, MerchantEventEnabled, LevelPlantsEnabled;
+    public static ConfigEntry<Events.WinterMode> WinterEventMode;
     public static ConfigEntry<float> LevelPlantsChancePercent;
     public static ConfigEntry<float> SafeEventChancePercent, MerchantEventChancePercent, MerchantStayMinutes, CursedLootMultiplier;
     public static ConfigEntry<int> SafeMoneyMin, SafeMoneyMax, CursedLootCount, CursedLootDrainPerTick;
@@ -618,6 +619,8 @@ public static class ModConfig
             "LevelPlants: chance that a run level grows flytraps (1-3) and spore mushrooms (2-4).");
         MerchantEventEnabled = cfg.Bind("Modules", "WanderingMerchant", true,
             "Random level event: a wandering merchant stops on the level for a few minutes. He asks for particular valuables of this level and gives an upgrade, a skill point for everyone, a weapon, a costume piece or a cosmetic box for each one brought to his mat before he leaves. Host-side.");
+        WinterEventMode = cfg.Bind("Modules", "NewYearEvent", Events.WinterMode.Auto,
+            "New Year event on every run level: snow piles (press interact at one to take up to three snowballs, press it elsewhere to throw; no damage to players, a little to monsters, which turn on the thrower; where a snowball lands monsters come to check), slippery ice puddles (players slide and may tumble when running, walking monsters may slip and be stunned) and snowfall when an extraction quota is filled. Auto = from 20 December to 14 January by the host's calendar; Always; Off. Host-side.");
         LootSafetyNetEnabled = Module(cfg, "Loot Safety Net", "Enabled", true, "LootSafetyNet",
             "Host-side: while an extraction point is open and the loot the team can reach is not enough to fill it, spawn more (replaces the game's own top-up, which also counts loot nobody can reach). Everyone gets a notice.");
         var spectatorMap = SpectatorMapConfig.Bind(cfg);

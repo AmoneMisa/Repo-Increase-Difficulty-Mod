@@ -99,6 +99,7 @@ namespace IncreaseHardMod.Events {
  public static class CursedLoot {public const byte EventCode=146;public static int Received;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
  public static class WanderingMerchant {public const byte EventCode=147;public static int Received;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}}
  public static class TwinLeverSafe {public const byte EventCode=148,HoldCode=149;public static int Received,Holds;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleHold(ExitGames.Client.Photon.EventData e){Holds++;}}
+ public static class WinterEvent {public const byte EventCode=140,ThrowCode=141;public static int Received,Throws;public static void Tick(){}public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleThrow(ExitGames.Client.Photon.EventData e){Throws++;}}
 }
 namespace IncreaseHardMod.Plants {
  public static class LevelPlants {public const byte EventCode=143,RequestCode=142;public static int Received,Requests;public static void HandleEvent(ExitGames.Client.Photon.EventData e){Received++;}public static void HandleRequest(ExitGames.Client.Photon.EventData e){Requests++;}public static void Tick(){}public static void TickLocal(){}}

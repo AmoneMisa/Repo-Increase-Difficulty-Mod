@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace IncreaseHardMod.Hud;
 
 /// <summary>A status the local player can be under; each has its own screen frame and card.</summary>
-internal enum PlayerCondition { Frozen, Poisoned, Sedated, Netted, Shocked, Burning, Electrified, Constricted, Petrified, Bleeding, Venom, Slowed, Dragged, Seized }
+internal enum PlayerCondition { Frozen, Poisoned, Sedated, Netted, Shocked, Burning, Electrified, Constricted, Petrified, Bleeding, Venom, Slowed, Dragged, Seized, Snowed }
 
 /// <summary>
 /// The local player's conditions on screen: a themed frame around the screen edges (frost, toxic haze, rope
@@ -59,6 +59,9 @@ internal static class HudConditions
             Lines = new[] { "DRAGGED BY THE GORGON", "A WALL HURTS: 55" }, LinesRu = new[] { "ГОРГОНА ТАЩИТ ВАС", "УДАР О СТЕНУ: 55" } },
         [PlayerCondition.Seized] = new Look { Title = "SEIZED", TitleRu = "СХВАЧЕН", Color = new Color(1f, .62f, .7f),
             Lines = new[] { "THE TWINS HOLD YOU", "THROWN: PIT EDGE, MONSTER OR WALL", "A TEAMMATE'S HIT FREES YOU" }, LinesRu = new[] { "БЛИЗНЕЦЫ ДЕРЖАТ ВАС", "БРОСОК: К ЯМЕ, В МОНСТРА ИЛИ В СТЕНУ", "УДАР ТОВАРИЩА ОСВОБОДИТ" } },
+        // New Year event: a teammate's snowball. No damage, only snow on the screen and a moment of slowdown.
+        [PlayerCondition.Snowed] = new Look { Title = "SNOWBALLED", TitleRu = "В СНЕГУ", Color = new Color(.85f, .94f, 1f),
+            Lines = new[] { "HIT BY A SNOWBALL", "NO DAMAGE" }, LinesRu = new[] { "ПОПАЛИ СНЕЖКОМ", "БЕЗ УРОНА" } },
     };
 
     private sealed class View

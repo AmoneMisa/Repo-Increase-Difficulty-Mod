@@ -172,7 +172,11 @@ foreach(byte kind in new byte[]{9,10,11,12,13,14,15}){int before=PingController.
  Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.TwinLeverSafe.Received==0,"Non-host cannot send safe state");
  Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.TwinLeverSafe.Received==1,"Host safe state is delivered");
  Send(IncreaseHardMod.Events.TwinLeverSafe.HoldCode,(byte)0,3);Check(IncreaseHardMod.Events.TwinLeverSafe.Holds==0,"A guest ignores lever holds");
+ Send(IncreaseHardMod.Events.WinterEvent.EventCode,new object[]{"k"},3);Check(IncreaseHardMod.Events.WinterEvent.Received==0,"Non-host cannot send New Year piles and ice");
+ Send(IncreaseHardMod.Events.WinterEvent.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.WinterEvent.Received==1,"Host New Year piles and ice are delivered");
+ Send(IncreaseHardMod.Events.WinterEvent.ThrowCode,new float[6],3);Check(IncreaseHardMod.Events.WinterEvent.Throws==1,"Any player's snowball throw reaches the others");
  PhotonNetwork.IsMasterClient=true;
+ Send(IncreaseHardMod.Events.WinterEvent.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.WinterEvent.Received==1,"The host never takes New Year state from the network");
  Send(IncreaseHardMod.Events.TwinLeverSafe.HoldCode,(byte)0,3);Check(IncreaseHardMod.Events.TwinLeverSafe.Holds==1,"The host receives a guest's lever hold");
  Send(IncreaseHardMod.Events.TwinLeverSafe.EventCode,new object[]{"k"});Check(IncreaseHardMod.Events.TwinLeverSafe.Received==1,"The host never takes safe state from the network");
  PhotonNetwork.IsMasterClient=was;}

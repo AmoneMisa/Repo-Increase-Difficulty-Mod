@@ -43,6 +43,7 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
     // 145 = Cards.CardPacks.EventCode (the team extracted card packs: one unopened pack for every player; host).
     // 144 = Cards.CardPerks.EventCode (album perks: levels and stomps to the host, escapes from it, bubbles to all).
     // 143 = Plants.LevelPlants.EventCode (flytrap and spore state, host), 142 = Plants.LevelPlants.RequestCode (struggled free / pried open; host only).
+    // 140 = Events.WinterEvent.EventCode (New Year event: snow piles and ice puddles, host), 141 = Events.WinterEvent.ThrowCode (a player threw a snowball; to everyone).
     // Search every file for "EventCode" before adding one.
     // Host: a player was poisoned or sedated (screen effect on that player's own client only).
     public const byte PlayerStatusEventCode = 177;
@@ -178,6 +179,7 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         Events.TwinLeverSafe.Tick();
         Plants.LevelPlants.Tick();
         Events.WanderingMerchant.Tick();
+        Events.WinterEvent.Tick(); // after the other level events: its piles and puddles keep clear of their props
         SkillBoxEffect.Tick();
         RetryCrystalEffect.Tick();
         Quests.QuestManager.Tick(Time.deltaTime);
@@ -706,6 +708,16 @@ public sealed class ModNetwork : MonoBehaviour, IOnEventCallback
         if (photonEvent.Code == Events.TwinLeverSafe.HoldCode)
         {
             if (PhotonNetwork.IsMasterClient) Events.TwinLeverSafe.HandleHold(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.WinterEvent.EventCode)
+        {
+            if (!PhotonNetwork.IsMasterClient && HostSender(photonEvent)) Events.WinterEvent.HandleEvent(photonEvent);
+            return;
+        }
+        if (photonEvent.Code == Events.WinterEvent.ThrowCode)
+        {
+            Events.WinterEvent.HandleThrow(photonEvent);
             return;
         }
         if (photonEvent.Code == SkillBoxEffect.EventCode)
