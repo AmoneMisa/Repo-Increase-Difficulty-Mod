@@ -375,6 +375,14 @@ only on a successful extraction.
   It opens only while two players hold the interact key at both levers at the same time: team money plus an upgrade,
   a skill point for everyone, a costume piece or a cosmetic box. Needs at least two living players. The safe and the
   levers can be pinged. Host-side; chance and money in the `Level Events` config section.
+- **New Year event (20 December – 14 January)** — every run level gets snow piles and ice puddles.
+  - **Snowballs:** press **interact** at a pile to take one (up to three), press it elsewhere to throw. A hit
+    teammate takes no damage, only snow on the screen and a moment of slowdown; a hit monster takes a little damage
+    and turns on the thrower; where a snowball lands, monsters come to check the noise.
+  - **Ice:** players slide on it and may slip into a tumble when running (crouching never slips); walking monsters
+    may slip and be stunned for a moment.
+  - A filled extraction quota brings a short snowfall. `Modules/NewYearEvent`: Auto (by the host's calendar),
+    Always or Off. Host-side.
 - **Wandering Merchant (random event)** — some time into the level a merchant stops in one of its rooms for a few
   minutes (6 by default). He wants particular valuables of this level (two, three on deeper levels) and says in advance
   what he gives for each: an upgrade, a skill point for everyone, a weapon for this level, a costume piece or a
@@ -806,6 +814,14 @@ Release output: `bin/Release/DeepRunOverhaul.dll` (use `dotnet build -c Release`
   Он открывается, только пока два игрока одновременно держат клавишу взаимодействия у обоих рычагов: деньги команде
   плюс улучшение, очко навыка всем, часть костюма или коробка косметики. Нужно не меньше двух живых игроков. Сейф и
   рычаги можно пинговать. Работает на стороне хоста; шанс и деньги — в разделе конфига `Level Events`.
+- **Новогодний ивент (20 декабря – 14 января)** — на каждом уровне появляются сугробы и ледяные лужи.
+  - **Снежки:** **interact** у сугроба — взять снежок (до трёх), вдали от него — бросить. Товарищ не получает урона,
+    только снег на экране и короткое замедление; монстр получает немного урона и бросается на того, кто кинул;
+    там, где снежок упал, монстры идут проверить шум.
+  - **Лёд:** игроков на нём заносит, на бегу можно поскользнуться и упасть кувырком (присев — никогда); монстры,
+    которые ходят по земле, могут поскользнуться и ненадолго оглушиться.
+  - Когда квота точки сдачи собрана, идёт снег. `Modules/NewYearEvent`: Auto (по календарю хоста), Always или Off.
+    Работает на стороне хоста.
 - **Странствующий торговец (случайное событие)** — через некоторое время после начала уровня в одной из комнат
   останавливается торговец на несколько минут (по умолчанию 6). Он хочет определённые ценности этого уровня (две, на
   глубоких уровнях три) и заранее говорит, что даст за каждую: улучшение, очко навыка всем, оружие на этот уровень,
